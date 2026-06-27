@@ -1,0 +1,15 @@
+Testing xAI API directly with requests...
+[FAILED] /v1/chat/completions Model grok-2-latest returned 400: {"code":"Client specified an invalid argument","error":"Model not found: grok-2-latest"}
+[FAILED] /v1/chat/completions Model grok-2 returned 400: {"code":"Client specified an invalid argument","error":"Model not found: grok-2"}
+[FAILED] /v1/chat/completions Model grok-3 returned 403: {"code":"The caller does not have permission to execute the specified operation","error":"Your newly created team doesn't have any credits or licenses yet. You can purchase those on https://console.x.ai/team/4922ee12-3ebc-42ad-8221-e6fcadd7eda0."}
+[FAILED] /v1/chat/completions Model grok-4 returned 403: {"code":"The caller does not have permission to execute the specified operation","error":"Your newly created team doesn't have any credits or licenses yet. You can purchase those on https://console.x.ai/team/4922ee12-3ebc-42ad-8221-e6fcadd7eda0."}
+[FAILED] /v1/chat/completions Model grok-4.20-reasoning returned 403: {"code":"The caller does not have permission to execute the specified operation","error":"Your newly created team doesn't have any credits or licenses yet. You can purchase those on https://console.x.ai/team/4922ee12-3ebc-42ad-8221-e6fcadd7eda0."}
+[FAILED] /v1/chat/completions Model grok-beta returned 400: {"code":"Client specified an invalid argument","error":"Model not found: grok-beta"}
+
+Testing /v1/responses endpoint instead...
+[FAILED on Responses API] Model grok-2-latest returned 400: {"code":"Client specified an invalid argument","error":"Model not found: grok-2-latest"}
+[FAILED on Responses API] Model grok-2 returned 400: {"code":"Client specified an invalid argument","error":"Model not found: grok-2"}
+[FAILED on Responses API] Model grok-3 returned 403: {"code":"The caller does not have permission to execute the specified operation","error":"Your newly created team doesn't have any credits or licenses yet. You can purchase those on https://console.x.ai/team/4922ee12-3ebc-42ad-8221-e6fcadd7eda0."}
+[FAILED on Responses API] Model grok-4 returned 403: {"code":"The caller does not have permission to execute the specified operation","error":"Your newly created team doesn't have any credits or licenses yet. You can purchase those on https://console.x.ai/team/4922ee12-3ebc-42ad-8221-e6fcadd7eda0."}
+[FAILED on Responses API] Model grok-4.20-reasoning returned 403: {"code":"The caller does not have permission to execute the specified operation","error":"Your newly created team doesn't have any credits or licenses yet. You can purchase those on https://console.x.ai/team/4922ee12-3ebc-42ad-8221-e6fcadd7eda0."}
+[FAILED on Responses API] Model grok-beta returned 400: {"code":"Client specified an invalid argument","error":"Model not found: grok-beta"}

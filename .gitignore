@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+venv/
+.venv/
+env/
+
+# Node
+node_modules/
+.npm/
+
+# Docker
+.docker/
+
+# Minikube / Kubernetes
+.minikube/
+kubeconfig
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# Secrets / credentials
+*.env
+.env
+.env.*
+secrets.yaml
+**/secret*.yaml
+
+# Logs
+*.log
+logs/
+
+# Temp
+tmp/
+.tmp/

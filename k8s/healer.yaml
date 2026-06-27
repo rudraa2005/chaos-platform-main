@@ -1,0 +1,73 @@
+# Healer Service — Deployment + Service
+# Shares the chaos-sa ServiceAccount for K8s API access (same RBAC as chaos-injector)
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: healer
+  namespace: chaos-demo
+  labels:
+    app: healer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: healer
+  template:
+    metadata:
+      labels:
+        app: healer
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8082"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: chaos-sa    # reuses RBAC from chaos-injector
+      containers:
+        - name: healer
+          image: healer-service:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8082
+          env:
+            - name: NAMESPACE
+              value: chaos-demo
+            - name: PORT
+              value: "8082"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8082
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8082
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: healer-svc
+  namespace: chaos-demo
+  labels:
+    app: healer
+spec:
+  type: ClusterIP
+  selector:
+    app: healer
+  ports:
+    - port: 8082
+      targetPort: 8082
+      protocol: TCP

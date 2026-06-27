@@ -1,0 +1,56 @@
+# Traffic Generator — sends continuous requests to backend
+# Required so Prometheus has data to calculate error rates, latency, etc.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traffic-gen
+  namespace: chaos-demo
+  labels:
+    app: traffic-gen
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: traffic-gen
+  template:
+    metadata:
+      labels:
+        app: traffic-gen
+    spec:
+      containers:
+        - name: traffic-gen
+          image: python:3.11-slim
+          command:
+            - python
+            - -c
+            - |
+              import urllib.request, time, random, sys
+              URLS = [
+                  "http://backend-svc:5001/data",
+                  "http://backend-svc:5001/data",
+                  "http://backend-svc:5001/data",
+              ]
+              print("Traffic generator started — hitting backend /data every 0.5s", flush=True)
+              count = 0
+              errors = 0
+              while True:
+                  url = random.choice(URLS)
+                  try:
+                      r = urllib.request.urlopen(url, timeout=10)
+                      status = r.getcode()
+                      count += 1
+                  except Exception as e:
+                      errors += 1
+                      count += 1
+                      status = "ERR"
+                  if count % 20 == 0:
+                      print(f"[traffic-gen] {count} requests sent, {errors} errors ({errors*100//max(count,1)}%)", flush=True)
+                  time.sleep(0.5)
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 50m
+              memory: 64Mi

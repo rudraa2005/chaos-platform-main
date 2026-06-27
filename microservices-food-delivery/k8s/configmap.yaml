@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: food-delivery-config
+  namespace: food-delivery
+data:
+  JWT_SECRET: "CHANGEME_JWT_SECRET"
+  USER_SERVICE_URL: "http://user-service:8001"
+  RESTAURANT_SERVICE_URL: "http://restaurant-service:8002"
+  ORDER_SERVICE_URL: "http://order-service:8003"
+  PAYMENT_SERVICE_URL: "http://payment-service:8004"
+  DELIVERY_SERVICE_URL: "http://delivery-service:8005"
+  RESTAURANT_GRPC_HOST: "restaurant-service:50052"
+  PAYMENT_GRPC_HOST: "payment-service:50054"
+  DELIVERY_GRPC_HOST: "delivery-service:50055"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: food-delivery
+data:
+  init-db.sh: |
+    #!/bin/bash
+    set -e
+    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" <<-EOSQL
+        CREATE DATABASE user_db;
+        CREATE DATABASE restaurant_db;
+        CREATE DATABASE order_db;
+        CREATE DATABASE payment_db;
+        CREATE DATABASE delivery_db;
+    EOSQL

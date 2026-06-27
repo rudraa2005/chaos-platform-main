@@ -1,0 +1,66 @@
+
+🚀 Starting Local ML Pipeline Simulation 🚀
+==================================================
+
+Phase 1: INITIALIZING
+---------------------
+Ensemble loaded: [Isolation Forest, Z-Score, LSTM]
+Features tracked: error_rate, p95_latency, request_rate, pod_count, cpu_usage, memory_usage_mb, avg_latency
+
+Phase 2: BASELINE COLLECTION (Simulating 10 mins of normal traffic)
+-------------------------------------------------------------------
+  ⚡ Z-Score Fallback is READY after just 6 samples! (Blind phase eliminated)
+  ✓ Collected sample 10/40
+  ✓ Collected sample 20/40
+  ✓ Collected sample 30/40
+  ✓ Collected sample 40/40
+
+Phase 3: TRAINING
+-----------------
+  ✓ Isolation Forest trained on 40 samples in 106.3 ms
+  ✓ Ensemble Pipeline READY
+
+  S💾 Saved trained model to C:\Users\Dhruvi\AppData\Local\Temp\anomaly_model_test.joblib (Survives container restarts!)
+
+Phase 4: MONITORING (Normal Traffic)
+------------------------------------
+  🟢 Normal | Score:  0.340 | Severity: normal
+  🟢 Normal | Score:  0.283 | Severity: normal
+  🟢 Normal | Score:  0.302 | Severity: normal
+
+Phase 5: CHAOS INJECTION (Simulating Pod Kill & CPU Stress)
+-----------------------------------------------------------
+  🚨 ANOMALY! | Score: -0.422 | Severity: critical
+     Reasons:
+       - error_rate=0.1734 (high, z=33.0, baseline=0.0097±0.0050)
+       - p95_latency=1.0703 (high, z=35.5, baseline=0.0956±0.0275)
+       - request_rate=4.4256 (low, z=4.9, baseline=9.8015±1.0944)
+       - pod_count=2.0000 (baseline constant=3.0000)
+       - cpu_usage=0.4964 (high, z=5.4, baseline=0.1899±0.0569)
+       - memory_usage_mb=172.9122 (high, z=6.6, baseline=102.3092±10.7629)
+       - avg_latency=0.5627 (high, z=34.7, baseline=0.0568±0.0146)
+       - [ZS] error_rate=0.1734 (high, z=33.0, baseline=0.0097±0.0050)
+       - [ZS] p95_latency=1.0703 (high, z=35.5, baseline=0.0956±0.0275)
+       - [LSTM] error_rate: predicted=0.0607, actual=0.1734 (increasing)
+       - [LSTM] p95_latency: predicted=0.4001, actual=1.0703 (increasing)
+     Sub-scores:
+       - Isolation Forest: -0.089
+       - Z-Score:          -1.000
+       - LSTM:             -0.593
+     --
+  🚨 ANOMALY! | Score:  0.080 | Severity: normal
+     Reasons:
+     Sub-scores:
+       - Isolation Forest: -0.089
+       - Z-Score:          -1.000
+       - LSTM:             1.082
+     --
+  🚨 ANOMALY! | Score:  0.114 | Severity: normal
+     Reasons:
+     Sub-scores:
+       - Isolation Forest: -0.089
+       - Z-Score:          -1.000
+       - LSTM:             1.197
+     --
+
+✅ Simulation Complete. The anomaly detector successfully classified the chaos injection!

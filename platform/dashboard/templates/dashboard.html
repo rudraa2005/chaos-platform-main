@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>chaos · control</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   DESIGN LANGUAGE: "War Room Terminal"
+   - NOT gradient soup. NOT rounded-everything glassmorphism.
+   - Monospace type. Hard edges. Data-dense. Functional.
+   - Color only where it means something.
+   ═══════════════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Inter:wght@400;500;600&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0a0a0a;
+  --surface: #111111;
+  --surface-2: #1a1a1a;
+  --border: #222;
+  --border-active: #333;
+  --text: #c8c8c8;
+  --text-dim: #666;
+  --text-bright: #e8e8e8;
+  --accent: #00d4aa;       /* teal - healthy */
+  --warn: #e8a317;         /* amber - warning */
+  --danger: #e84040;       /* red - critical */
+  --info: #4a9eff;         /* blue - info */
+  --mono: 'JetBrains Mono', 'Consolas', monospace;
+  --sans: 'Inter', -apple-system, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* ── Layout ─────────────────────────────────────────── */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.topbar h1 {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-bright);
+  letter-spacing: 2px;
+  text-transform: lowercase;
+}
+
+.topbar h1 span { color: var(--accent); }
+
+.topbar-meta {
+  display: flex;
+  gap: 20px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.topbar-meta .live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pulse {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-rows: auto auto 1fr;
+  gap: 1px;
+  background: var(--border);
+  min-height: calc(100vh - 49px);
+}
+
+.grid > * {
+  background: var(--bg);
+  padding: 16px 20px;
+}
+
+/* ── Cards ──────────────────────────────────────────── */
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.card-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--text-dim);
+}
+
+.card-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 2px 6px;
+  border: 1px solid;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.badge-ok { color: var(--accent); border-color: #00d4aa44; }
+.badge-warn { color: var(--warn); border-color: #e8a31744; }
+.badge-danger { color: var(--danger); border-color: #e8404044; }
+.badge-info { color: var(--info); border-color: #4a9eff44; }
+
+/* ── Metrics Panel ──────────────────────────────────── */
+
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--border);
+  grid-column: 1 / -1;
+}
+
+.metric-card {
+  background: var(--surface);
+  padding: 14px 16px;
+  text-align: center;
+}
+
+.metric-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+
+.metric-value {
+  font-family: var(--mono);
+  font-size: 28px;
+  font-weight: 300;
+  color: var(--text-bright);
+  line-height: 1.1;
+}
+
+.metric-value.ok { color: var(--accent); }
+.metric-value.warn { color: var(--warn); }
+.metric-value.danger { color: var(--danger); }
+
+.metric-unit {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+/* ── Status Row ─────────────────────────────────────── */
+
+.status-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  grid-column: 1 / -1;
+}
+
+.status-item {
+  background: var(--surface);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-dot.green { background: var(--accent); }
+.status-dot.amber { background: var(--warn); }
+.status-dot.red { background: var(--danger); }
+
+.status-text {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text);
+}
+
+.status-sub {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+/* ── Chaos Controls ─────────────────────────────────── */
+
+.chaos-panel { grid-column: 1; }
+
+.chaos-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.btn {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-active);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn:hover {
+  border-color: var(--text-dim);
+  background: var(--surface-2);
+}
+
+.btn:active {
+  background: #222;
+}
+
+.btn-danger { border-color: #e8404033; }
+.btn-danger:hover { border-color: var(--danger); background: #e840400a; }
+
+.btn-warn { border-color: #e8a31733; }
+.btn-warn:hover { border-color: var(--warn); background: #e8a3170a; }
+
+.btn-ok { border-color: #00d4aa33; }
+.btn-ok:hover { border-color: var(--accent); background: #00d4aa0a; }
+
+.btn-icon {
+  width: 14px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.btn-loading {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.chaos-result {
+  margin-top: 10px;
+  padding: 8px 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  max-height: 100px;
+  overflow-y: auto;
+  display: none;
+}
+
+/* ── Pipeline Feed ──────────────────────────────────── */
+
+.pipeline-panel { grid-column: 2; }
+
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.feed::-webkit-scrollbar { width: 4px; }
+.feed::-webkit-scrollbar-track { background: transparent; }
+.feed::-webkit-scrollbar-thumb { background: var(--border-active); }
+
+.feed-item {
+  padding: 8px 10px;
+  background: var(--surface);
+  border-left: 2px solid var(--border);
+  font-size: 11px;
+}
+
+.feed-item.incident { border-left-color: var(--danger); }
+.feed-item.recovered { border-left-color: var(--accent); }
+.feed-item.healed { border-left-color: var(--info); }
+.feed-item.blocked { border-left-color: var(--warn); }
+
+.feed-time {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+.feed-phase {
+  font-family: var(--mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-left: 8px;
+}
+
+.feed-body {
+  margin-top: 3px;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.feed-nl {
+  margin-top: 4px;
+  padding: 5px 8px;
+  background: var(--bg);
+  font-size: 10px;
+  color: var(--text-dim);
+  border-left: 1px solid var(--border);
+  max-height: 80px;
+  overflow-y: auto;
+}
+
+/* ── Incidents / Learning ───────────────────────────── */
+
+.incidents-panel { grid-column: 3; }
+
+.incident-card {
+  padding: 8px 10px;
+  background: var(--surface);
+  margin-bottom: 2px;
+  font-size: 11px;
+}
+
+.incident-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.incident-id {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+.incident-detail {
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text);
+}
+
+.incident-detail span {
+  color: var(--text-dim);
+}
+
+.tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 9px;
+  padding: 1px 5px;
+  margin-left: 4px;
+}
+.tag-success { color: var(--accent); border: 1px solid #00d4aa44; }
+.tag-fail { color: var(--danger); border: 1px solid #e8404044; }
+
+.incidents-list {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.incidents-list::-webkit-scrollbar { width: 4px; }
+.incidents-list::-webkit-scrollbar-track { background: transparent; }
+.incidents-list::-webkit-scrollbar-thumb { background: var(--border-active); }
+
+/* ── Stats Bar ──────────────────────────────────────── */
+
+.stats-bar {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.stat {
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.stat-val {
+  color: var(--text-bright);
+  font-weight: 500;
+}
+
+.stat-label {
+  color: var(--text-dim);
+  margin-left: 3px;
+}
+
+/* ── Empty states ───────────────────────────────────── */
+
+.empty {
+  padding: 20px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+/* ── Responsive ─────────────────────────────────────── */
+
+@media (max-width: 1000px) {
+  .grid { grid-template-columns: 1fr; }
+  .metrics-row { grid-template-columns: repeat(2, 1fr); }
+  .status-row { grid-template-columns: 1fr; }
+  .grid > * { grid-column: 1 !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ TOP BAR ═══════════════════════════════════════════════ -->
+<div class="topbar">
+  <h1><span>chaos</span> · control</h1>
+  <div class="topbar-meta">
+    <div id="mode-label">mode: —</div>
+    <div class="live">
+      <div class="pulse"></div>
+      polling every 5s
+    </div>
+  </div>
+</div>
+
+<!-- ═══ GRID ══════════════════════════════════════════════════ -->
+<div class="grid">
+
+  <!-- ── METRICS ROW ─────────────────────────────────────── -->
+  <div class="metrics-row">
+    <div class="metric-card">
+      <div class="metric-label">Error Rate</div>
+      <div class="metric-value" id="m-error">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">P95 Latency</div>
+      <div class="metric-value" id="m-latency">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Req / sec</div>
+      <div class="metric-value" id="m-rps">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Orchestrator</div>
+      <div class="metric-value" id="m-phase">—</div>
+    </div>
+  </div>
+
+  <!-- ── STATUS ROW ──────────────────────────────────────── -->
+  <div class="status-row">
+    <div class="status-item">
+      <div class="status-dot" id="s-prom-dot"></div>
+      <div>
+        <div class="status-text">Prometheus</div>
+        <div class="status-sub" id="s-prom-sub">checking...</div>
+      </div>
+    </div>
+    <div class="status-item">
+      <div class="status-dot" id="s-k8s-dot"></div>
+      <div>
+        <div class="status-text">Kubernetes</div>
+        <div class="status-sub" id="s-k8s-sub">checking...</div>
+      </div>
+    </div>
+    <div class="status-item">
+      <div class="status-dot" id="s-circuit-dot"></div>
+      <div>
+        <div class="status-text">Circuit Breaker</div>
+        <div class="status-sub" id="s-circuit-sub">checking...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── COL 1: CHAOS CONTROLS ───────────────────────────── -->
+  <div class="chaos-panel">
+    <div class="card-header">
+      <div class="card-title">Chaos Controls</div>
+      <div class="card-badge badge-danger">inject</div>
+    </div>
+
+    <div class="chaos-buttons">
+      <button class="btn btn-danger" onclick="triggerChaos('pod-kill', this)">
+        <span class="btn-icon">✕</span> Kill Backend Pod
+      </button>
+      <button class="btn btn-warn" onclick="triggerChaos('latency', this)">
+        <span class="btn-icon">◷</span> Inject 3s Latency
+      </button>
+      <button class="btn btn-warn" onclick="triggerChaos('errors', this)">
+        <span class="btn-icon">⚠</span> Inject 50% Errors
+      </button>
+
+      <div style="height:4px"></div>
+
+      <button class="btn btn-ok" onclick="triggerChaos('stop', this)">
+        <span class="btn-icon">■</span> Stop All Chaos
+      </button>
+      <button class="btn" onclick="triggerSimulate(this)">
+        <span class="btn-icon">▷</span> Simulate Pipeline
+      </button>
+    </div>
+
+    <div class="chaos-result" id="chaos-result"></div>
+
+    <!-- Learning Stats -->
+    <div style="margin-top: 20px">
+      <div class="card-header">
+        <div class="card-title">Learning Memory</div>
+        <div class="card-badge badge-info">ai</div>
+      </div>
+      <div id="learning-stats" class="empty">loading...</div>
+    </div>
+  </div>
+
+  <!-- ── COL 2: PIPELINE FEED ────────────────────────────── -->
+  <div class="pipeline-panel">
+    <div class="card-header">
+      <div class="card-title">Pipeline Feed</div>
+      <div class="card-badge badge-ok" id="feed-count">0 events</div>
+    </div>
+    <div class="feed" id="feed">
+      <div class="empty">waiting for events...</div>
+    </div>
+  </div>
+
+  <!-- ── COL 3: INCIDENTS ────────────────────────────────── -->
+  <div class="incidents-panel">
+    <div class="card-header">
+      <div class="card-title">Incident History</div>
+      <div class="card-badge badge-info" id="incident-count">0</div>
+    </div>
+    <div class="incidents-list" id="incidents">
+      <div class="empty">no incidents yet</div>
+    </div>
+  </div>
+
+</div><!-- grid -->
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// Dashboard JS — polls orchestrator APIs every 5s
+// ═══════════════════════════════════════════════════════════════
+
+const POLL_MS = 5000;
+const PHASES = {0:'init', 1:'baseline', 2:'training', 3:'monitoring'};
+
+// ── Formatters ──────────────────────────────────────────────
+
+function fmtPercent(v) {
+  if (v == null) return '—';
+  return (v * 100).toFixed(1) + '%';
+}
+
+function fmtLatency(v) {
+  if (v == null) return '—';
+  if (v > 1) return v.toFixed(2) + 's';
+  return (v * 1000).toFixed(0) + 'ms';
+}
+
+function fmtRps(v) {
+  if (v == null) return '—';
+  return v.toFixed(1);
+}
+
+function fmtTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'Z');
+  return d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+}
+
+function colorClass(name, val) {
+  if (val == null) return '';
+  if (name === 'error') return val > 0.1 ? 'danger' : val > 0.02 ? 'warn' : 'ok';
+  if (name === 'latency') return val > 2 ? 'danger' : val > 0.5 ? 'warn' : 'ok';
+  if (name === 'rps') return val < 0.5 ? 'warn' : 'ok';
+  return '';
+}
+
+// ── Polling ─────────────────────────────────────────────────
+
+async function fetchJSON(url) {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch { return null; }
+}
+
+async function pollStatus() {
+  const data = await fetchJSON('/api/status');
+  if (!data) return;
+
+  // Mode
+  const mode = data.mode || 'unknown';
+  document.getElementById('mode-label').textContent = 'mode: ' + mode;
+
+  // Phase
+  const phaseEl = document.getElementById('m-phase');
+  const phase = data.model?.phase || data.status || 'unknown';
+  if (phase) {
+    phaseEl.textContent = phase;
+    phaseEl.className = 'metric-value ok';
+  }
+
+  // Prometheus status
+  const promReachable = Boolean(data.prometheus_reachable);
+  setStatus('s-prom', promReachable, promReachable ? 'connected' : 'unreachable');
+
+  // K8s
+  const k8s = data.k8s_connected;
+  setStatus('s-k8s', k8s, k8s ? 'connected' : (mode === 'simulation' ? 'simulation' : 'disconnected'));
+
+  // Circuit breaker
+  const fs = data.failsafe || {};
+  const circuitOk = !fs.circuit_open;
+  setStatus('s-circuit', circuitOk,
+    circuitOk ? `closed · ${fs.actions_this_hour || 0} actions/hr` : `OPEN · ${fs.consecutive_failures} failures`);
+
+  // Learning stats
+  const mem = data.learning_memory;
+  if (mem) renderLearningStats(mem);
+}
+
+function setStatus(prefix, ok, text) {
+  const dot = document.getElementById(prefix + '-dot');
+  const sub = document.getElementById(prefix + '-sub');
+  dot.className = 'status-dot ' + (ok ? 'green' : (ok === false ? 'red' : 'amber'));
+  sub.textContent = text;
+}
+
+async function pollMetrics() {
+  const data = await fetchJSON('/api/metrics/live');
+  if (!data) return;
+
+  const errEl = document.getElementById('m-error');
+  errEl.textContent = fmtPercent(data.error_rate);
+  errEl.className = 'metric-value ' + colorClass('error', data.error_rate);
+
+  const latEl = document.getElementById('m-latency');
+  latEl.textContent = fmtLatency(data.p95_latency);
+  latEl.className = 'metric-value ' + colorClass('latency', data.p95_latency);
+
+  const rpsEl = document.getElementById('m-rps');
+  rpsEl.textContent = fmtRps(data.request_rate);
+  rpsEl.className = 'metric-value ' + colorClass('rps', data.request_rate);
+}
+
+async function pollPipeline() {
+  const data = await fetchJSON('/api/pipeline');
+  if (!data || !data.events) return;
+
+  const feed = document.getElementById('feed');
+  document.getElementById('feed-count').textContent = (data.total ?? data.events.length) + ' events';
+
+  if (data.events.length === 0) {
+    feed.innerHTML = '<div class="empty">waiting for events...</div>';
+    return;
+  }
+
+  feed.innerHTML = data.events.slice(0, 30).map(ev => {
+    const phase = ((ev.phase || ev.stage || '') + '').toLowerCase();
+    let cls = '';
+    if (phase === 'incident') cls = 'incident';
+    else if (phase === 'recovered') cls = 'recovered';
+    else if (phase === 'healed') cls = 'healed';
+    else if (phase === 'blocked') cls = 'blocked';
+
+    let body = '';
+    if (ev.anomaly_type) body += `type: ${ev.anomaly_type}`;
+    if (ev.action) body += ` → ${ev.action}`;
+    if (ev.rca_cause) body += `<br>rca: ${ev.rca_cause}`;
+    if (ev.confidence) body += ` (${(ev.confidence*100).toFixed(0)}%)`;
+    if (ev.score) body += ` · score: ${ev.score.toFixed(4)}`;
+    if (!body && ev.status) body = ev.status;
+    if (!body && ev.message) body = ev.message;
+    if (!body && ev.samples) body = `${ev.samples} samples collected`;
+
+    let nlBlock = '';
+    if (ev.nl_summary) {
+      const trimmed = ev.nl_summary.substring(0, 300);
+      nlBlock = `<div class="feed-nl">${trimmed}</div>`;
+    }
+
+    return `<div class="feed-item ${cls}">
+      <span class="feed-time">${fmtTime(ev.timestamp)}</span>
+      <span class="feed-phase" style="color:${phaseColor(phase)}">${ev.phase || ev.stage || 'event'}</span>
+      <div class="feed-body">${body || '—'}</div>
+      ${nlBlock}
+    </div>`;
+  }).join('');
+}
+
+function phaseColor(p) {
+  if (p === 'incident') return 'var(--danger)';
+  if (p === 'recovered') return 'var(--accent)';
+  if (p === 'healed') return 'var(--info)';
+  if (p === 'blocked') return 'var(--warn)';
+  return 'var(--text-dim)';
+}
+
+async function pollIncidents() {
+  const data = await fetchJSON('/api/incidents');
+  if (!data) return;
+
+  const list = document.getElementById('incidents');
+  const incidents = (data.incidents || []).map(inc => ({
+    ...inc,
+    id: inc.id || '-',
+    anomaly_type: inc.anomaly_type || inc.failure_type || '-',
+    action_taken: inc.action_taken || inc.best_action || '-',
+    rca_cause: String(inc.rca_cause || inc.root_cause || '-'),
+    rca_confidence: inc.rca_confidence || inc.confidence || 0,
+    recovery_time_seconds: inc.recovery_time_seconds || inc.recovery_time || 0,
+  }));
+  document.getElementById('incident-count').textContent = incidents.length;
+
+  if (incidents.length === 0) {
+    list.innerHTML = '<div class="empty">no incidents yet</div>';
+    return;
+  }
+
+  list.innerHTML = incidents.slice(0, 25).map(inc => {
+    const ok = inc.success;
+    const tag = ok
+      ? '<span class="tag tag-success">healed</span>'
+      : '<span class="tag tag-fail">failed</span>';
+
+    return `<div class="incident-card">
+      <div class="incident-header">
+        <span class="incident-id">${inc.id || '—'}</span>
+        ${tag}
+      </div>
+      <div class="incident-detail">
+        <span>type:</span> ${inc.anomaly_type || '—'} ·
+        <span>action:</span> ${inc.action_taken || '—'} ·
+        <span>rca:</span> ${(inc.rca_cause || '—').substring(0, 50)}
+      </div>
+      <div class="incident-detail">
+        <span>confidence:</span> ${((inc.rca_confidence || 0) * 100).toFixed(0)}% ·
+        <span>recovery:</span> ${(inc.recovery_time_seconds || 0).toFixed(0)}s
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderLearningStats(mem) {
+  const el = document.getElementById('learning-stats');
+  const eff = mem.action_effectiveness || {};
+  const keys = Object.keys(eff);
+
+  if (keys.length === 0) {
+    el.innerHTML = '<div style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">no data yet — waiting for incidents</div>';
+    return;
+  }
+
+  el.innerHTML = `
+    <div class="stats-bar">
+      <div class="stat"><span class="stat-val">${mem.total_incidents}</span><span class="stat-label">incidents</span></div>
+    </div>
+    ${keys.map(k => {
+      const s = eff[k];
+      return `<div style="font-family:var(--mono);font-size:10px;margin-bottom:3px;color:var(--text)">
+        ${k}: <span style="color:var(--accent)">${s.success_rate}</span>
+        <span style="color:var(--text-dim)">(${s.success}/${s.total})</span>
+      </div>`;
+    }).join('')}
+  `;
+}
+
+// ── Chaos triggers ──────────────────────────────────────────
+
+async function triggerChaos(type, btn) {
+  btn.classList.add('btn-loading');
+  const resultEl = document.getElementById('chaos-result');
+
+  try {
+    const r = await fetch(`/api/chaos/${type}`, { method: 'POST' });
+    const data = await r.json();
+    resultEl.style.display = 'block';
+    resultEl.textContent = `[${type}] ${JSON.stringify(data, null, 1)}`;
+    resultEl.style.borderColor = r.ok ? 'var(--accent)' : 'var(--danger)';
+  } catch (e) {
+    resultEl.style.display = 'block';
+    resultEl.textContent = `[${type}] error: ${e.message}`;
+    resultEl.style.borderColor = 'var(--danger)';
+  }
+
+  btn.classList.remove('btn-loading');
+}
+
+async function triggerSimulate(btn) {
+  btn.classList.add('btn-loading');
+  const resultEl = document.getElementById('chaos-result');
+
+  try {
+    const r = await fetch('/api/simulate', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+    const data = await r.json();
+    resultEl.style.display = 'block';
+
+    let text = `[simulate]\n`;
+    if (data.prediction) text += `anomaly: ${data.prediction.is_anomaly} (score: ${(data.prediction.score||0).toFixed(4)})\n`;
+    else if (typeof data.anomaly !== 'undefined') text += `anomaly: ${data.anomaly}\n`;
+    if (data.root_causes && data.root_causes[0]) text += `rca: ${data.root_causes[0].cause}\n`;
+    else if (data.root_cause) text += `rca: ${data.root_cause}\n`;
+    if (data.decision) text += `action: ${data.decision.action} (confidence: ${((data.decision.confidence||0)*100).toFixed(0)}%)\n`;
+    else if (data.best_action) text += `action: ${data.best_action} (confidence: ${((data.confidence||0)*100).toFixed(0)}%)\n`;
+    if (data.nl_explanation) text += `\n${data.nl_explanation.anomaly || ''}`;
+    else if (data.decision_explanation) text += `\n${data.decision_explanation}`;
+
+    resultEl.textContent = text;
+    resultEl.style.borderColor = 'var(--info)';
+  } catch (e) {
+    resultEl.style.display = 'block';
+    resultEl.textContent = `[simulate] error: ${e.message}`;
+    resultEl.style.borderColor = 'var(--danger)';
+  }
+
+  btn.classList.remove('btn-loading');
+}
+
+// ── Init ────────────────────────────────────────────────────
+
+function poll() {
+  pollStatus();
+  pollMetrics();
+  pollPipeline();
+  pollIncidents();
+}
+
+poll();
+setInterval(poll, POLL_MS);
+
+</script>
+</body>
+</html>

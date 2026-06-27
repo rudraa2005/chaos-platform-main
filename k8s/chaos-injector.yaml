@@ -1,0 +1,119 @@
+# Chaos Injector — RBAC + Deployment + Service
+# Needs elevated permissions to delete pods and exec into them
+
+---
+# ServiceAccount for the chaos injector
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: chaos-sa
+  namespace: chaos-demo
+
+---
+# ClusterRole: permissions to manage pods and deployments
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: chaos-injector-role
+rules:
+  # Pod operations (list, get, delete for pod-kill; create exec for CPU stress)
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "delete", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["get", "create"]
+  # Deployment operations (for future healer: scale, rolling restart)
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "list", "patch", "update"]
+
+---
+# Bind the role to the service account
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: chaos-injector-binding
+subjects:
+  - kind: ServiceAccount
+    name: chaos-sa
+    namespace: chaos-demo
+roleRef:
+  kind: ClusterRole
+  name: chaos-injector-role
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# Deployment: chaos-injector running as HTTP API server
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chaos-injector
+  namespace: chaos-demo
+  labels:
+    app: chaos-injector
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: chaos-injector
+  template:
+    metadata:
+      labels:
+        app: chaos-injector
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8081"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: chaos-sa
+      containers:
+        - name: chaos-injector
+          image: chaos-injector:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8081
+          env:
+            - name: TARGET_NAMESPACE
+              value: chaos-demo
+            - name: BACKEND_SVC_URL
+              value: http://backend-svc.chaos-demo.svc.cluster.local:5001
+            - name: PORT
+              value: "8081"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8081
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8081
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+---
+# Service: expose chaos-injector within the cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: chaos-injector-svc
+  namespace: chaos-demo
+  labels:
+    app: chaos-injector
+spec:
+  type: ClusterIP
+  selector:
+    app: chaos-injector
+  ports:
+    - port: 8081
+      targetPort: 8081
+      protocol: TCP

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microserver — Chaos Engineering Dashboard</title>
+    <style>
+        /* ---- Reset & Base ---- */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* ---- Layout ---- */
+        .container { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem; }
+
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid #1e293b;
+        }
+        header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        header p { color: #94a3b8; margin-top: .3rem; font-size: .95rem; }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+
+        /* ---- Cards ---- */
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: border-color .2s;
+        }
+        .card:hover { border-color: #475569; }
+        .card h2 {
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            color: #94a3b8;
+            margin-bottom: 1rem;
+            display: flex; align-items: center; gap: .5rem;
+        }
+        .card.full-width { grid-column: 1 / -1; }
+
+        /* ---- Health badge ---- */
+        .badge {
+            display: inline-block;
+            padding: .2rem .7rem;
+            border-radius: 999px;
+            font-size: .8rem;
+            font-weight: 600;
+        }
+        .badge.healthy   { background: #065f46; color: #6ee7b7; }
+        .badge.degraded  { background: #78350f; color: #fcd34d; }
+        .badge.unreachable { background: #7f1d1d; color: #fca5a5; }
+
+        /* ---- Table ---- */
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: .6rem .8rem; text-align: left; }
+        th { color: #64748b; font-size: .8rem; text-transform: uppercase; border-bottom: 1px solid #334155; }
+        td { border-bottom: 1px solid #1e293b; font-size: .9rem; }
+        tr:hover td { background: #253349; }
+
+        /* ---- Buttons ---- */
+        .btn {
+            display: inline-block;
+            padding: .5rem 1rem;
+            border: none;
+            border-radius: 8px;
+            font-size: .85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .15s;
+            text-decoration: none;
+        }
+        .btn-primary { background: #3b82f6; color: #fff; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-danger  { background: #ef4444; color: #fff; }
+        .btn-danger:hover  { background: #dc2626; }
+        .btn-success { background: #22c55e; color: #fff; }
+        .btn-success:hover { background: #16a34a; }
+        .btn-sm { padding: .35rem .7rem; font-size: .8rem; }
+
+        /* ---- Forms ---- */
+        .inline-form { display: inline; }
+        select, input[type="number"] {
+            background: #0f172a;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: .4rem .6rem;
+            font-size: .85rem;
+        }
+
+        /* ---- Chaos toggles ---- */
+        .chaos-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: .7rem 0;
+            border-bottom: 1px solid #334155;
+        }
+        .chaos-row:last-child { border-bottom: none; }
+        .chaos-label { font-weight: 500; }
+        .chaos-status { font-size: .85rem; margin-right: 1rem; }
+        .chaos-status.on  { color: #f87171; }
+        .chaos-status.off { color: #6ee7b7; }
+
+        /* ---- Indicator dot ---- */
+        .dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: .4rem;
+        }
+        .dot.green  { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+        .dot.yellow { background: #eab308; box-shadow: 0 0 6px #eab308; }
+        .dot.red    { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+
+        .error-msg { color: #fca5a5; background: #7f1d1d; padding: .6rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
+        .empty { color: #64748b; text-align: center; padding: 2rem; }
+        .meta { color: #64748b; font-size: .8rem; margin-top: .5rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Microserver Dashboard</h1>
+            <p>Chaos Engineering &amp; Self-Healing Platform</p>
+        </header>
+
+        <!-- ---- Health & Chaos ---- -->
+        <div class="grid">
+            <div class="card">
+                <h2>
+                    {% if health.status == 'healthy' %}
+                        <span class="dot green"></span>
+                    {% elif health.status == 'degraded' %}
+                        <span class="dot yellow"></span>
+                    {% else %}
+                        <span class="dot red"></span>
+                    {% endif %}
+                    Backend Health
+                </h2>
+                <span class="badge {{ health.status }}">{{ health.status | upper }}</span>
+                {% if health.timestamp %}
+                    <p class="meta">Last checked: {{ health.timestamp }}</p>
+                {% endif %}
+                {% if health.checks %}
+                    <p class="meta">Database: {{ health.checks.database }}</p>
+                {% endif %}
+                {% if health.error %}
+                    <p class="meta" style="color:#fca5a5;">{{ health.error }}</p>
+                {% endif %}
+            </div>
+
+            <div class="card">
+                <h2>Chaos Controls</h2>
+                <div class="chaos-row">
+                    <span class="chaos-label">Latency Injection</span>
+                    <div>
+                        <span class="chaos-status {{ 'on' if chaos.get('simulate_latency') else 'off' }}">
+                            {{ 'ACTIVE' if chaos.get('simulate_latency') else 'OFF' }}
+                        </span>
+                        <form class="inline-form" method="POST" action="/chaos/toggle">
+                            {% if chaos.get('simulate_latency') %}
+                                <input type="hidden" name="action" value="latency_off">
+                                <button class="btn btn-success btn-sm" type="submit">Disable</button>
+                            {% else %}
+                                <input type="hidden" name="action" value="latency_on">
+                                <button class="btn btn-danger btn-sm" type="submit">Enable</button>
+                            {% endif %}
+                        </form>
+                    </div>
+                </div>
+                <div class="chaos-row">
+                    <span class="chaos-label">Error Simulation</span>
+                    <div>
+                        <span class="chaos-status {{ 'on' if chaos.get('simulate_errors') else 'off' }}">
+                            {{ 'ACTIVE' if chaos.get('simulate_errors') else 'OFF' }}
+                        </span>
+                        <form class="inline-form" method="POST" action="/chaos/toggle">
+                            {% if chaos.get('simulate_errors') %}
+                                <input type="hidden" name="action" value="errors_off">
+                                <button class="btn btn-success btn-sm" type="submit">Disable</button>
+                            {% else %}
+                                <input type="hidden" name="action" value="errors_on">
+                                <button class="btn btn-danger btn-sm" type="submit">Enable</button>
+                            {% endif %}
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ---- Inventory ---- -->
+        <div class="card full-width" style="margin-bottom: 1.5rem;">
+            <h2>Inventory</h2>
+            {% if data_error %}
+                <div class="error-msg">{{ data_error }}</div>
+            {% endif %}
+            {% if items %}
+                <table>
+                    <thead>
+                        <tr><th>ID</th><th>Item</th><th>Stock</th><th>Price</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                        <tr>
+                            <td>{{ item.id }}</td>
+                            <td>{{ item.item_name }}</td>
+                            <td>{{ item.stock }}</td>
+                            <td>${{ "%.2f" | format(item.price | float) }}</td>
+                            <td>
+                                <form class="inline-form" method="POST" action="/order">
+                                    <input type="hidden" name="item_name" value="{{ item.item_name }}">
+                                    <input type="number" name="quantity" value="1" min="1" max="{{ item.stock }}" style="width:60px;">
+                                    <button class="btn btn-primary btn-sm" type="submit">Order</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="empty">No inventory data available.</p>
+            {% endif %}
+        </div>
+
+        <!-- ---- Recent Orders ---- -->
+        <div class="card full-width">
+            <h2>Recent Orders</h2>
+            {% if orders %}
+                <table>
+                    <thead>
+                        <tr><th>Order ID</th><th>Item</th><th>Qty</th><th>Status</th><th>Created</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                        <tr>
+                            <td>#{{ order.id }}</td>
+                            <td>{{ order.item_name }}</td>
+                            <td>{{ order.quantity }}</td>
+                            <td><span class="badge healthy">{{ order.status }}</span></td>
+                            <td>{{ order.created_at }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="empty">No orders yet. Place one above!</p>
+            {% endif %}
+        </div>
+
+        <p class="meta" style="text-align:center; margin-top:2rem;">
+            Backend: {{ backend_url }} · Auto-refresh: <a href="/" style="color:#38bdf8;">reload</a>
+        </p>
+    </div>
+</body>
+</html>

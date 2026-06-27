@@ -1,0 +1,98 @@
+# Frontend — Deployment + Service (NodePort for browser access via Minikube)
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: chaos-demo
+  labels:
+    app: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5000"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: frontend
+          image: frontend:latest
+          imagePullPolicy: Never       # use local image built in Minikube's Docker
+          ports:
+            - containerPort: 5000
+          env:
+            - name: BACKEND_URL
+              value: http://backend-svc:5001
+            - name: ORCHESTRATOR_URL
+              value: http://orchestrator-svc:8090
+            - name: PROMETHEUS_URL
+              value: http://prometheus-svc:9090
+            - name: ANOMALY_DETECTOR_URL
+              value: http://anomaly-detector-svc:8080
+            - name: HEALER_URL
+              value: http://healer-svc:8082
+            - name: CHAOS_INJECTOR_URL
+              value: http://chaos-injector-svc:8081
+            - name: NAMESPACE
+              value: chaos-demo
+            - name: BACKEND_CPU_LIMIT_CORES
+              value: "0.3"
+            - name: PROM_QUERY_WINDOW
+              value: "12s"
+            - name: PROM_CPU_WINDOW
+              value: "12s"
+            - name: PROM_HISTORY_STEP
+              value: "3s"
+            - name: PROM_HISTORY_RANGE_SECONDS
+              value: "180"
+            - name: PORT
+              value: "5000"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-svc
+  namespace: chaos-demo
+  labels:
+    app: frontend
+spec:
+  type: NodePort              # accessible from host via minikube service
+  selector:
+    app: frontend
+  ports:
+    - port: 5000
+      targetPort: 5000
+      protocol: TCP
+      nodePort: 30080         # fixed NodePort for easy access

@@ -1,0 +1,10 @@
+grok-3-mini-fast => 403 => {"code":"The caller does not have permission to execute the specified operation","error":"Your newly created team doesn't have any credits or licenses yet. You can purchase those on https://console.x.
+
+grok-2 => 400 => {"code":"Client specified an invalid argument","error":"Model not found: grok-2"}
+
+grok-beta => 400 => {"code":"Client specified an invalid argument","error":"Model not found: grok-beta"}
+
+grok-2-mini => 400 => {"code":"Client specified an invalid argument","error":"Model not found: grok-2-mini"}
+
+grok-3-mini => 403 => {"code":"The caller does not have permission to execute the specified operation","error":"Your newly created team doesn't have any credits or licenses yet. You can purchase those on https://console.x.
+

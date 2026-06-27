@@ -1,0 +1,102 @@
+# Anomaly Detector — Deployment + Service
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anomaly-detector
+  namespace: chaos-demo
+  labels:
+    app: anomaly-detector
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: anomaly-detector
+  template:
+    metadata:
+      labels:
+        app: anomaly-detector
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: anomaly-detector
+          image: anomaly-detector:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+          env:
+            - name: PROMETHEUS_URL
+              value: http://prometheus-svc:9090
+            - name: HEALER_URL
+              value: http://healer-svc:8082
+            - name: TARGET_APP
+              value: backend
+            - name: BASELINE_INTERVAL
+              value: "5"
+            - name: BASELINE_COUNT
+              value: "40"
+            - name: MONITOR_INTERVAL
+              value: "30"
+            - name: CONTAMINATION
+              value: "0.1"
+            - name: ANOMALY_THRESHOLD
+              value: "-0.3"
+            - name: PORT
+              value: "8080"
+            - name: MODEL_PATH
+              value: "/data/anomaly_model.joblib"
+            - name: RETRAIN_INTERVAL
+              value: "100"
+            - name: TARGET_CPU_LIMIT_CORES
+              value: "0.3"
+            - name: PROM_QUERY_WINDOW
+              value: "10s"
+            - name: PROM_CPU_WINDOW
+              value: "10s"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: model-storage
+              mountPath: /data
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: model-storage
+          emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: anomaly-detector-svc
+  namespace: chaos-demo
+  labels:
+    app: anomaly-detector
+spec:
+  type: ClusterIP
+  selector:
+    app: anomaly-detector
+  ports:
+    - port: 8080
+      targetPort: 8080
+      protocol: TCP

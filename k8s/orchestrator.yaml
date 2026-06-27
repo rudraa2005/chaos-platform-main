@@ -1,0 +1,133 @@
+# Orchestrator — Unified Self-Healing Pipeline
+# Combines anomaly detection + decision engine + K8s healing in one pod
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orchestrator
+  namespace: chaos-demo
+  labels:
+    app: orchestrator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orchestrator
+  template:
+    metadata:
+      labels:
+        app: orchestrator
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8090"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: chaos-sa
+      containers:
+        - name: orchestrator
+          image: orchestrator:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8090
+          env:
+            - name: PROMETHEUS_URL
+              value: http://prometheus-svc:9090
+            - name: TARGET_APP
+              value: backend
+            - name: NAMESPACE
+              value: chaos-demo
+            - name: BACKEND_URL
+              value: http://backend-svc:5001
+            - name: CHAOS_INJECTOR_URL
+              value: http://chaos-injector-svc:8081
+            - name: BASELINE_INTERVAL
+              value: "5"
+            - name: BASELINE_COUNT
+              value: "12"
+            - name: ONLINE_TRAINING_ENABLED
+              value: "true"
+            - name: ONLINE_RETRAIN_EVERY_SAMPLES
+              value: "6"
+            - name: MODEL_PATH
+              value: /data/arcpp_anomaly_model.joblib
+            - name: LEARNING_MEMORY_PATH
+              value: /data/arcpp_learning_memory.json
+            - name: MEMORY_FILE
+              value: /data/healing_memory.json
+            - name: MIN_REPLICAS
+              value: "1"
+            - name: MONITOR_INTERVAL
+              value: "30"
+            - name: CONTAMINATION
+              value: "0.1"
+            - name: ANOMALY_THRESHOLD
+              value: "-0.3"
+            - name: ACTION_COOLDOWN_SECONDS
+              value: "60"
+            - name: MAX_ACTIONS_PER_HOUR
+              value: "10"
+            - name: TARGET_CPU_LIMIT_CORES
+              value: "0.3"
+            - name: PROM_QUERY_WINDOW
+              value: "10s"
+            - name: PROM_CPU_WINDOW
+              value: "10s"
+            - name: RECOVERY_POLL_INTERVAL_SECONDS
+              value: "2"
+            - name: RECOVERY_VERIFY_TIMEOUT_SECONDS
+              value: "45"
+            - name: PORT
+              value: "8090"
+            - name: DEMO_MODE
+              value: "false"
+            - name: DEMO_ML_MODE
+              value: "false"
+            - name: DEMO_EXECUTION_MODE
+              value: "false"
+            - name: SIMULATION_MODE
+              value: "false"
+            - name: DRY_RUN
+              value: "false"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: orchestrator-data
+              mountPath: /data
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8090
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8090
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: orchestrator-data
+          emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orchestrator-svc
+  namespace: chaos-demo
+  labels:
+    app: orchestrator
+spec:
+  type: NodePort
+  selector:
+    app: orchestrator
+  ports:
+    - port: 8090
+      targetPort: 8090
+      nodePort: 30091

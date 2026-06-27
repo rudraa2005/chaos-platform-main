@@ -1,0 +1,4478 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>ARC++ – Optimization-Driven Autonomous Reliability Controller</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #000000;
+      --bg-elevated: #0a0a0a;
+      --card: #141414;
+      --card-soft: #0f0f0f;
+      --border: #1e1e1e;
+      --text: #f5f5f5;
+      --text-soft: #a3a3a3;
+      --accent-blue: #3b82f6;
+      --accent-green: #22c55e;
+      --accent-yellow: #eab308;
+      --accent-red: #ef4444;
+      --accent-purple: #a855f7;
+      --accent-orange: #f97316;
+      --accent-cyan: #06b6d4;
+      --accent-muted: #525252;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-clean: 0 4px 20px rgba(0, 0, 0, 0.5);
+      --transition-fast: 160ms ease-out;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    /* ── Navigation ── */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+    }
+
+    .top-nav-inner {
+      max-width: 1500px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 66px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .brand-logo {
+      width: 84px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-text-main {
+      display: flex;
+      align-items: baseline;
+      gap: 2px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 44px;
+      line-height: 0.9;
+      font-weight: 500;
+      color: #d4ff19;
+      letter-spacing: -0.04em;
+    }
+
+    .brand-text-main .plus {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 0.82em;
+      font-weight: 300;
+      letter-spacing: -0.12em;
+      color: #d4ff19;
+    }
+
+    .brand-subtitle {
+      display: none;
+    }
+
+    .brand-mark {
+      width: 84px;
+      height: 56px;
+      display: block;
+    }
+
+    .brand-mark path,
+    .brand-mark rect {
+      fill: #d4ff19;
+    }
+
+    @media (max-width: 900px) {
+      .top-nav-inner {
+        height: 60px;
+      }
+
+      .brand-logo {
+        width: 66px;
+        height: 44px;
+      }
+
+      .brand-mark {
+        width: 66px;
+        height: 44px;
+      }
+
+      .brand-text-main {
+        font-size: 34px;
+      }
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .nav-tab {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font-size: 12px;
+      color: var(--text-soft);
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all var(--transition-fast);
+    }
+
+    .nav-tab span.dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent-muted);
+    }
+
+    .nav-tab.active {
+      background: var(--bg-elevated);
+      color: var(--accent-blue);
+      border-color: var(--accent-blue);
+    }
+
+    .nav-tab.active span.dot {
+      background: var(--accent-green);
+    }
+
+    .nav-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--accent-muted);
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .pill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent-green);
+    }
+
+    .pill-label {
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .pill-value {
+      font-size: 11px;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* ── Layout ── */
+    .app-shell {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app-inner {
+      width: 100%;
+      max-width: 1500px;
+    }
+
+    /* ── Pages ── */
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .grid-1 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .span-2 {
+      grid-column: span 2;
+    }
+
+    .span-3 {
+      grid-column: span 3;
+    }
+
+    @media (max-width: 1100px) {
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .span-2,
+      .span-3 {
+        grid-column: span 1;
+      }
+    }
+
+    @media (max-width: 800px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--bg-elevated);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      padding: 22px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color var(--transition-fast);
+    }
+
+    .card:hover {
+      border-color: #333;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-soft);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title-pill {
+      font-size: 9px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--accent-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .card-badge {
+      font-size: 11px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--accent-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .card-badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent-muted);
+    }
+
+    .card-body {
+      font-size: 13px;
+      color: var(--text-soft);
+      line-height: 1.6;
+    }
+
+    .muted-label {
+      font-size: 10px;
+      color: var(--accent-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 4px;
+    }
+
+    /* ── Status ── */
+    .health-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .status-badge {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid transparent;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent-green);
+    }
+
+    .status-healthy {
+      background: rgba(34, 197, 94, 0.1);
+      border-color: var(--accent-green);
+      color: #bbf7d0;
+    }
+
+    .status-degraded {
+      background: rgba(234, 179, 8, 0.1);
+      border-color: var(--accent-yellow);
+      color: #fef9c3;
+    }
+
+    .status-critical {
+      background: rgba(239, 44, 44, 0.1);
+      border-color: var(--accent-red);
+      color: #fee2e2;
+    }
+
+    .status-dot-critical {
+      background: var(--accent-red);
+    }
+
+    .status-dot-degraded {
+      background: var(--accent-yellow);
+    }
+
+    .health-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .health-metric {
+      background: var(--bg);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      display: grid;
+      gap: 4px;
+    }
+
+    .health-metric-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent-muted);
+    }
+
+    .health-metric-value {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .health-metric-sub {
+      font-size: 11px;
+      color: var(--accent-muted);
+    }
+
+    .severity-pill {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--accent-muted);
+    }
+
+    .severity-pill span.value {
+      color: #f97373;
+      font-weight: 500;
+    }
+
+    .segmented-toggle {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      gap: 4px;
+    }
+
+    .segmented-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--accent-muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .segmented-toggle button.active {
+      background: var(--accent-muted);
+      color: var(--text);
+    }
+
+    /* ── ML Ensemble ── */
+    .ml-model-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .ml-model-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .ml-model-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .ml-model-type {
+      font-size: 10px;
+      color: var(--accent-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .ml-model-status {
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .ml-status-normal {
+      background: rgba(34, 197, 94, 0.12);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+
+    .ml-status-anomaly {
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .ml-status-warning {
+      background: rgba(234, 179, 8, 0.12);
+      color: #fde68a;
+      border: 1px solid rgba(234, 179, 8, 0.3);
+    }
+
+    .ml-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .ml-bar-label {
+      font-size: 10px;
+      color: var(--accent-muted);
+      width: 70px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .ml-bar {
+      flex: 1;
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .ml-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+
+    .ml-bar-value {
+      font-size: 11px;
+      color: var(--text-soft);
+      width: 40px;
+      text-align: right;
+    }
+
+    .ensemble-result {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ensemble-score {
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .ensemble-meta {
+      text-align: right;
+    }
+
+    /* ── Metrics / Charts ── */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .metric-card {
+      background: var(--bg);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+    }
+
+    .metric-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent-muted);
+    }
+
+    .metric-value {
+      font-size: 18px;
+      font-weight: 600;
+      color: #e5f4ff;
+    }
+
+    .metric-sub {
+      font-size: 10px;
+      color: var(--accent-muted);
+      margin-top: 2px;
+    }
+
+    canvas.metric-chart {
+      width: 100%;
+      height: 100px;
+      display: block;
+      margin-top: 6px;
+    }
+
+    /* ── Feature Vector ── */
+    .fv-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+
+    .fv-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      text-align: center;
+    }
+
+    .fv-val {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 4px 0;
+    }
+
+    .fv-name {
+      font-size: 9px;
+      color: var(--accent-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .fv-bar {
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border);
+      margin-top: 6px;
+      overflow: hidden;
+    }
+
+    .fv-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+    }
+
+    /* ── Dependency Graph ── */
+    .dep-graph {
+      display: grid;
+      gap: 12px;
+    }
+
+    .topology-caption {
+      margin-bottom: 14px;
+      color: var(--accent-muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .topology-stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .dep-section-label {
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent-muted);
+    }
+
+    .dep-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .dep-row-center {
+      justify-content: center;
+    }
+
+    .dep-node {
+      flex: 1;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .dep-node-core {
+      max-width: 360px;
+      background:
+        radial-gradient(circle at top left, rgba(56, 189, 248, 0.12), transparent 55%),
+        var(--bg);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+    }
+
+    .dep-cluster {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .dep-service {
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent),
+        var(--bg);
+      padding: 12px 14px;
+      min-height: 78px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .dep-service-title {
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .dep-service-meta {
+      color: var(--accent-muted);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .dep-service-live {
+      border-color: rgba(56, 189, 248, 0.28);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.06);
+    }
+
+    .dep-service-resilience {
+      border-color: rgba(34, 197, 94, 0.22);
+    }
+
+    .dep-node-label {
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .dep-node-status {
+      font-size: 11px;
+    }
+
+    .dep-node-healthy {
+      border-color: rgba(34, 197, 94, 0.3);
+    }
+
+    .dep-node-critical {
+      border-color: rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.05);
+    }
+
+    .dep-arrow {
+      color: var(--accent-muted);
+      font-size: 16px;
+    }
+
+    .dep-legend {
+      display: flex;
+      gap: 16px;
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--accent-muted);
+      flex-wrap: wrap;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    @media (max-width: 900px) {
+      .dep-cluster {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .dep-cluster {
+        grid-template-columns: 1fr;
+      }
+
+      .dep-node-core {
+        max-width: none;
+      }
+    }
+
+    /* ── Confidence ── */
+    .conf-meter {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 10px;
+    }
+
+    .conf-ring {
+      width: 64px;
+      height: 64px;
+      position: relative;
+    }
+
+    .conf-ring svg {
+      transform: rotate(-90deg);
+    }
+
+    .conf-ring-val {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .conf-modes {
+      display: flex;
+      gap: 8px;
+    }
+
+    .conf-mode {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      border: 1px solid var(--border);
+      color: var(--accent-muted);
+    }
+
+    .conf-mode.active-mode {
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+      background: rgba(34, 197, 94, 0.08);
+    }
+
+    /* ── Timeline ── */
+    .timeline {
+      position: relative;
+      margin-top: 8px;
+      padding-left: 14px;
+      border-left: 2px solid var(--border);
+    }
+
+    .timeline-item {
+      margin-bottom: 14px;
+      padding-left: 14px;
+      position: relative;
+    }
+
+    .timeline-dot {
+      position: absolute;
+      left: -8px;
+      top: 3px;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--accent-muted);
+      border: 2px solid var(--bg);
+    }
+
+    .timeline-time {
+      font-size: 11px;
+      color: var(--accent-muted);
+    }
+
+    .timeline-label-text {
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .timeline-item.critical .timeline-dot {
+      background: var(--accent-red);
+    }
+
+    .timeline-item.action .timeline-dot {
+      background: var(--accent-blue);
+    }
+
+    .timeline-item.recovered .timeline-dot {
+      background: var(--accent-green);
+    }
+
+    /* ── Taxonomy ── */
+    .tax-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .tax-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tax-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .tax-name {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .tax-desc {
+      font-size: 10px;
+      color: var(--accent-muted);
+    }
+
+    .tax-active {
+      border-color: var(--accent-red);
+      background: rgba(239, 68, 68, 0.04);
+    }
+
+    /* ── Tables ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent-muted);
+      text-align: left;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 10px 12px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-soft);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .score-chip {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .tag {
+      font-size: 10px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .tag-selected {
+      background: rgba(34, 197, 94, 0.12);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+
+    .tag-rejected {
+      background: rgba(239, 68, 68, 0.08);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    /* ── Weights / Bars ── */
+    .weights-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .weight-row {
+      display: grid;
+      gap: 4px;
+    }
+
+    .weight-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .weight-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .weight-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+    }
+
+    .confidence-row {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .confidence-score {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--accent-green);
+    }
+
+    .confidence-bar {
+      flex: 1;
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .confidence-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: var(--accent-green);
+    }
+
+    /* ── Simulation ── */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .sim-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .sim-card.sim-selected {
+      border-color: var(--accent-green);
+      background: rgba(34, 197, 94, 0.04);
+    }
+
+    .sim-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      margin: 6px 0;
+    }
+
+    .sim-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-soft);
+      margin-top: 4px;
+    }
+
+    .sim-pill {
+      font-size: 9px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--accent-muted);
+    }
+
+    /* ── Learning ── */
+    .learning-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .learning-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .learning-bad {
+      border-color: rgba(239, 68, 68, 0.25);
+    }
+
+    .learning-good {
+      border-color: rgba(34, 197, 94, 0.25);
+    }
+
+    .learning-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent-muted);
+      margin-bottom: 6px;
+    }
+
+    .learning-outcome {
+      font-size: 13px;
+      color: var(--text-soft);
+      line-height: 1.5;
+    }
+
+    .label-badge-bad {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: #fca5a5;
+    }
+
+    .label-badge-good {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: #86efac;
+    }
+
+    /* ── Chaos ── */
+    .chaos-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .chaos-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      transition: all var(--transition-fast);
+    }
+
+    .chaos-btn:hover {
+      border-color: var(--accent-red);
+      background: rgba(239, 68, 68, 0.04);
+      transform: translateY(-2px);
+    }
+
+    .chaos-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .chaos-sub {
+      font-size: 12px;
+      color: var(--accent-muted);
+      margin-bottom: 8px;
+    }
+
+    .chaos-pill {
+      font-size: 9px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--accent-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      display: inline-block;
+    }
+
+    .card-footer-note {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--accent-muted);
+    }
+
+    /* ── Optimizer Formula ── */
+    .formula-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      font-family: "SF Mono", "Fira Code", monospace;
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--accent-cyan);
+    }
+
+    .formula-comment {
+      color: var(--accent-muted);
+    }
+
+    /* ── Utility ── */
+    .text-green {
+      color: var(--accent-green) !important;
+    }
+
+    .text-red {
+      color: var(--accent-red) !important;
+    }
+
+    .text-yellow {
+      color: var(--accent-yellow) !important;
+    }
+
+    .text-blue {
+      color: var(--accent-blue) !important;
+    }
+
+    .text-orange {
+      color: var(--accent-orange) !important;
+    }
+
+    .text-cyan {
+      color: var(--accent-cyan) !important;
+    }
+
+    .text-purple {
+      color: var(--accent-purple) !important;
+    }
+
+    .insight-text {
+      font-size: 13px;
+      color: var(--text-soft);
+      line-height: 1.6;
+      margin-top: 4px;
+    }
+
+    .mt-12 {
+      margin-top: 12px;
+    }
+
+    .mt-16 {
+      margin-top: 16px;
+    }
+
+    .gap-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--accent-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    /* ── Incident Simulation ── */
+    .incident-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .incident-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .incident-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+    }
+
+    .incident-status {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+
+    .incident-active {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--accent-red);
+    }
+
+    .incident-healing {
+      background: rgba(234, 179, 8, 0.15);
+      color: var(--accent-yellow);
+    }
+
+    .incident-recovered {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--accent-green);
+    }
+
+    .incident-idle {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-tertiary);
+    }
+
+    .pipeline-steps {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 20px;
+    }
+
+    .pipeline-step {
+      flex: 1;
+      text-align: center;
+      padding: 10px 4px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid transparent;
+      transition: all 0.3s ease;
+    }
+
+    .pipeline-step-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: var(--text-tertiary);
+      margin-bottom: 4px;
+    }
+
+    .pipeline-step-icon {
+      font-size: 16px;
+      margin-bottom: 2px;
+    }
+
+    .pipeline-step-time {
+      font-size: 9px;
+      color: var(--text-tertiary);
+      font-family: 'SF Mono', monospace;
+    }
+
+    .pipeline-step.step-done {
+      background: rgba(34, 197, 94, 0.08);
+      border-color: rgba(34, 197, 94, 0.3);
+    }
+
+    .pipeline-step.step-done .pipeline-step-label {
+      color: var(--accent-green);
+    }
+
+    .pipeline-step.step-active {
+      background: rgba(59, 130, 246, 0.1);
+      border-color: rgba(59, 130, 246, 0.4);
+      animation: stepPulse 1s ease infinite;
+    }
+
+    .pipeline-step.step-active .pipeline-step-label {
+      color: var(--accent-blue);
+    }
+
+    .pipeline-step.step-error {
+      background: rgba(239, 68, 68, 0.08);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .pipeline-step.step-error .pipeline-step-label {
+      color: var(--accent-red);
+    }
+
+    @keyframes stepPulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.7;
+      }
+    }
+
+    /* ── K8s Pod Grid ── */
+    .k8s-section {
+      margin-top: 16px;
+    }
+
+    .k8s-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-tertiary);
+      margin-bottom: 10px;
+    }
+
+    .pod-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .pod-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      transition: all 0.3s ease;
+    }
+
+    .pod-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .pod-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-family: 'SF Mono', monospace;
+    }
+
+    .pod-status-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 10px;
+      text-transform: uppercase;
+    }
+
+    .pod-running {
+      background: rgba(34, 197, 94, 0.12);
+      color: var(--accent-green);
+    }
+
+    .pod-crashing {
+      background: rgba(239, 68, 68, 0.12);
+      color: var(--accent-red);
+      animation: stepPulse 0.5s ease infinite;
+    }
+
+    .pod-restarting {
+      background: rgba(234, 179, 8, 0.12);
+      color: var(--accent-yellow);
+      animation: stepPulse 1s ease infinite;
+    }
+
+    .pod-terminated {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--accent-red);
+    }
+
+    .pod-pending {
+      background: rgba(59, 130, 246, 0.12);
+      color: var(--accent-blue);
+      animation: stepPulse 1.2s ease infinite;
+    }
+
+    .pod-meta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .pod-meta-item {
+      font-size: 10px;
+      color: var(--text-tertiary);
+    }
+
+    .pod-meta-val {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .pod-card.pod-impacted {
+      border-color: rgba(239, 68, 68, 0.3);
+      background: rgba(239, 68, 68, 0.04);
+    }
+
+    .pod-card.pod-healing {
+      border-color: rgba(234, 179, 8, 0.3);
+      background: rgba(234, 179, 8, 0.04);
+    }
+
+    .pod-card.pod-healthy {
+      border-color: rgba(34, 197, 94, 0.2);
+    }
+
+    /* ── Backend Impact ── */
+    .impact-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .impact-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .impact-item.impacted {
+      border-color: rgba(239, 68, 68, 0.3);
+      background: rgba(239, 68, 68, 0.06);
+    }
+
+    .impact-item.healing {
+      border-color: rgba(234, 179, 8, 0.3);
+      background: rgba(234, 179, 8, 0.04);
+    }
+
+    .impact-item.recovered {
+      border-color: rgba(34, 197, 94, 0.2);
+      background: rgba(34, 197, 94, 0.04);
+    }
+
+    .impact-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .impact-metric {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .impact-label {
+      font-size: 10px;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+    }
+
+    /* ── Incident Log ── */
+    .incident-log {
+      max-height: 180px;
+      overflow-y: auto;
+      margin-top: 12px;
+      font-family: 'SF Mono', monospace;
+      font-size: 11px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 6px;
+      padding: 10px;
+    }
+
+    .log-entry {
+      padding: 3px 0;
+      color: var(--text-tertiary);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      display: flex;
+      gap: 8px;
+    }
+
+    .log-time {
+      color: var(--text-tertiary);
+      min-width: 48px;
+    }
+
+    .log-msg {
+      color: var(--text-secondary);
+    }
+
+    .log-entry.log-warn .log-msg {
+      color: var(--accent-yellow);
+    }
+
+    .log-entry.log-error .log-msg {
+      color: var(--accent-red);
+    }
+
+    .log-entry.log-action .log-msg {
+      color: var(--accent-blue);
+    }
+
+    .log-entry.log-success .log-msg {
+      color: var(--accent-green);
+    }
+
+    /* ── AI Insights Tab ── */
+    .ai-hero {
+      background: linear-gradient(135deg, rgba(99, 53, 199, 0.12) 0%, rgba(59, 130, 246, 0.10) 50%, rgba(6, 182, 212, 0.08) 100%);
+      border: 1px solid rgba(139, 92, 246, 0.25);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    .ai-hero::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: var(--radius-lg);
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.5), rgba(59, 130, 246, 0.3), rgba(6, 182, 212, 0.3));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+    .ai-hero-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .ai-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(139, 92, 246, 0.15);
+      border: 1px solid rgba(139, 92, 246, 0.35);
+      font-size: 11px;
+      font-weight: 600;
+      color: #c4b5fd;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .ai-badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #a78bfa;
+      animation: aiPulse 2s ease-in-out infinite;
+    }
+    @keyframes aiPulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 4px rgba(167, 139, 250, 0.6); }
+      50% { opacity: 0.5; box-shadow: 0 0 12px rgba(167, 139, 250, 0.9); }
+    }
+    .ai-model-pill {
+      font-size: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(6, 182, 212, 0.1);
+      border: 1px solid rgba(6, 182, 212, 0.25);
+      color: var(--accent-cyan);
+      letter-spacing: 0.08em;
+    }
+    .ai-summary-text {
+      font-size: 16px;
+      line-height: 1.7;
+      color: #e2e8f0;
+      min-height: 52px;
+    }
+    .ai-summary-text .ai-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 18px;
+      background: var(--accent-purple);
+      margin-left: 2px;
+      vertical-align: text-bottom;
+      animation: blink 0.8s step-end infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .ai-timestamp {
+      margin-top: 14px;
+      font-size: 10px;
+      color: var(--accent-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ai-section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .ai-section-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .ai-section-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .ai-section-sub {
+      font-size: 11px;
+      color: var(--accent-muted);
+    }
+    .ai-narrative-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin-bottom: 14px;
+      position: relative;
+    }
+    .ai-narrative-card.ai-active {
+      border-color: rgba(139, 92, 246, 0.3);
+      background: rgba(139, 92, 246, 0.04);
+    }
+    .ai-narrative-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ai-narrative-body {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text-soft);
+    }
+    .ai-inline-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      background: rgba(139, 92, 246, 0.08);
+      color: #c4b5fd;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      font-weight: 500;
+    }
+    .ai-inline-btn:hover {
+      background: rgba(139, 92, 246, 0.18);
+      border-color: rgba(139, 92, 246, 0.5);
+      transform: translateY(-1px);
+    }
+    .ai-loading {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .ai-loading-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #a78bfa;
+      animation: aiLoadBounce 1.2s ease-in-out infinite;
+    }
+    .ai-loading-dot:nth-child(2) { animation-delay: 0.2s; }
+    .ai-loading-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes aiLoadBounce {
+      0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+      40% { opacity: 1; transform: scale(1.2); }
+    }
+    .ai-refresh-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-soft);
+      font-size: 11px;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    .ai-refresh-btn:hover {
+      border-color: var(--accent-purple);
+      color: var(--accent-purple);
+    }
+  </style>
+</head>
+
+<body>
+  <header class="top-nav">
+    <div class="top-nav-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg class="brand-mark" viewBox="0 0 120 78" role="img">
+            <rect x="7" y="37" width="74" height="18" rx="7" transform="rotate(-45 7 37)"></rect>
+            <rect x="46" y="44" width="44" height="16" rx="6" transform="rotate(-45 46 44)"></rect>
+            <path d="M25 66 L48 43 L69 64 C72 67 72 71 69 74 C66 77 61 77 58 74 L47 63 L36 74 C33 77 28 77 25 74 C22 71 22 68 25 66 Z"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-text-main">RC<span class="plus">++</span></div>
+        </div>
+      </div>
+      <nav class="nav-tabs" aria-label="Primary">
+        <button class="nav-tab active" data-tab="dashboard"><span class="dot"></span><span>Dashboard</span></button>
+        <button class="nav-tab" data-tab="failures"><span class="dot"></span><span>Failures</span></button>
+        <button class="nav-tab" data-tab="actions"><span class="dot"></span><span>Actions</span></button>
+        <button class="nav-tab" data-tab="learning"><span class="dot"></span><span>Learning</span></button>
+        <button class="nav-tab" data-tab="chaos"><span class="dot"></span><span>Chaos Control</span></button>
+        <button class="nav-tab" data-tab="ai-insights"><span class="dot"></span><span>AI Insights</span></button>
+      </nav>
+      <div class="nav-meta">
+        <div class="pill"><span class="pill-dot"></span><span class="pill-label">Decision Engine</span><span
+            class="pill-value">online</span></div>
+        <div class="pill"><span class="pill-label">Last Recovery</span><span class="pill-value"
+            id="last-recovery-time">42s ago</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <div class="app-inner">
+
+      <!-- ═══════ DASHBOARD ═══════ -->
+      <div class="page active" data-page="dashboard">
+        <div class="grid-3">
+          <!-- System Health -->
+          <article class="card span-2">
+            <header class="card-header">
+              <div class="card-title">System Health <span class="card-title-pill">Decision-aware</span></div>
+              <div class="card-badge"><span class="card-badge-dot"></span><span>Production · us-central</span></div>
+            </header>
+            <div class="card-body">
+              <div class="health-status-row">
+                <div id="status-badge" class="status-badge status-healthy"><span id="status-dot"
+                    class="status-dot"></span><span id="status-label">Loading</span></div>
+                <div class="severity-pill">Anomaly Score: <span id="anomaly-score" class="value">0.00</span></div>
+              </div>
+              <div class="health-metrics">
+                <div class="health-metric">
+                  <div class="health-metric-label">Active Failures</div>
+                  <div id="active-failures" class="health-metric-value text-green">0</div>
+                  <div class="health-metric-sub">across 4 services</div>
+                </div>
+                <div class="health-metric">
+                  <div class="health-metric-label">Decision Latency</div>
+                  <div id="decision-latency" class="health-metric-value">0ms</div>
+                  <div class="health-metric-sub">P95 · model+optimizer</div>
+                </div>
+                <div class="health-metric">
+                  <div class="health-metric-label">Recovery Reliability</div>
+                  <div id="reliability-score" class="health-metric-value text-green">n/a</div>
+                  <div class="health-metric-sub">last 50 incidents</div>
+                </div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div class="segmented-toggle" aria-label="Override health status">
+                  <button type="button" data-status="healthy" class="active">Healthy</button>
+                  <button type="button" data-status="degraded">Degraded</button>
+                  <button type="button" data-status="critical">Critical</button>
+                </div>
+                <div class="conf-meter">
+                  <div class="conf-ring">
+                    <svg width="64" height="64" viewBox="0 0 64 64">
+                      <circle cx="32" cy="32" r="28" fill="none" stroke="#1e1e1e" stroke-width="4" />
+                      <circle id="conf-arc" cx="32" cy="32" r="28" fill="none" stroke="#22c55e" stroke-width="4"
+                        stroke-dasharray="176" stroke-dashoffset="14" stroke-linecap="round" />
+                    </svg>
+                    <div class="conf-ring-val" id="conf-ring-val">0%</div>
+                  </div>
+                  <div>
+                    <div class="muted-label">Execution Mode</div>
+                    <div class="conf-modes">
+                      <span class="conf-mode">Safe</span>
+                      <span class="conf-mode">Hybrid</span>
+                      <span class="conf-mode active-mode" id="exec-mode">Autonomous</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ML Ensemble Intelligence -->
+          <article class="card">
+            <header class="card-header">
+              <div class="card-title">ML Ensemble <span class="card-title-pill">3-Model</span></div>
+            </header>
+            <div class="card-body">
+              <div class="ml-model-card">
+                <div class="ml-model-header">
+                  <div>
+                    <div class="ml-model-name">Isolation Forest</div>
+                    <div class="ml-model-type">Multivariate anomaly</div>
+                  </div>
+                  <span class="ml-model-status ml-status-normal" id="ml-iso">Normal</span>
+                </div>
+                <div class="ml-bar-row"><span class="ml-bar-label">Score</span>
+                  <div class="ml-bar">
+                    <div class="ml-bar-fill" style="width:18%;background:var(--accent-green);" id="ml-iso-bar"></div>
+                  </div><span class="ml-bar-value" id="ml-iso-val">0.18</span>
+                </div>
+                <div class="ml-bar-row"><span class="ml-bar-label">Weight</span>
+                  <div class="ml-bar">
+                    <div class="ml-bar-fill" style="width:50%;background:var(--accent-blue);" id="ml-iso-weight-fill"></div>
+                  </div><span class="ml-bar-value" id="ml-iso-weight-val">w₁=0.5</span>
+                </div>
+              </div>
+              <div class="ml-model-card">
+                <div class="ml-model-header">
+                  <div>
+                    <div class="ml-model-name">LSTM Forecast</div>
+                    <div class="ml-model-type">Temporal pattern</div>
+                  </div>
+                  <span class="ml-model-status ml-status-normal" id="ml-lstm">Normal</span>
+                </div>
+                <div class="ml-bar-row"><span class="ml-bar-label">Score</span>
+                  <div class="ml-bar">
+                    <div class="ml-bar-fill" style="width:12%;background:var(--accent-green);" id="ml-lstm-bar"></div>
+                  </div><span class="ml-bar-value" id="ml-lstm-val">0.12</span>
+                </div>
+                <div class="ml-bar-row"><span class="ml-bar-label">Weight</span>
+                  <div class="ml-bar">
+                    <div class="ml-bar-fill" style="width:30%;background:var(--accent-blue);" id="ml-lstm-weight-fill"></div>
+                  </div><span class="ml-bar-value" id="ml-lstm-weight-val">w₂=0.3</span>
+                </div>
+              </div>
+              <div class="ml-model-card">
+                <div class="ml-model-header">
+                  <div>
+                    <div class="ml-model-name">Z-Score</div>
+                    <div class="ml-model-type">Statistical fallback</div>
+                  </div>
+                  <span class="ml-model-status ml-status-normal" id="ml-zscore">Normal</span>
+                </div>
+                <div class="ml-bar-row"><span class="ml-bar-label">Score</span>
+                  <div class="ml-bar">
+                    <div class="ml-bar-fill" style="width:9%;background:var(--accent-green);" id="ml-z-bar"></div>
+                  </div><span class="ml-bar-value" id="ml-z-val">0.09</span>
+                </div>
+                <div class="ml-bar-row"><span class="ml-bar-label">Weight</span>
+                  <div class="ml-bar">
+                    <div class="ml-bar-fill" style="width:20%;background:var(--accent-blue);" id="ml-z-weight-fill"></div>
+                  </div><span class="ml-bar-value" id="ml-z-weight-val">w₃=0.2</span>
+                </div>
+              </div>
+              <div class="ensemble-result">
+                <div>
+                  <div class="muted-label">Ensemble Severity</div>
+                  <div class="ensemble-score text-green" id="ml-severity-val">NOMINAL</div>
+                </div>
+                <div class="ensemble-meta">
+                  <div class="muted-label">Aggregated</div>
+                  <div class="text-green" id="ml-agg-score">0.00</div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Live Metrics -->
+          <article class="card span-2">
+            <header class="card-header">
+              <div class="card-title">Live Metrics <span class="card-title-pill">Prometheus</span></div>
+            </header>
+            <div class="card-body">
+              <div class="metric-grid">
+                <div class="metric-card">
+                  <div class="metric-header">
+                    <div>
+                      <div class="metric-label">HTTP Error Rate</div>
+                      <div class="metric-sub">5xx / requests - live ratio</div>
+                    </div>
+                    <div class="metric-value" id="metric-error">0.00%</div>
+                  </div><canvas id="chart-error" class="metric-chart"></canvas>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-header">
+                    <div>
+                      <div class="metric-label">Latency</div>
+                      <div class="metric-sub">P95 · ms</div>
+                    </div>
+                    <div class="metric-value" id="metric-latency">0</div>
+                  </div><canvas id="chart-latency" class="metric-chart"></canvas>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-header">
+                    <div>
+                      <div class="metric-label">CPU Usage</div>
+                      <div class="metric-sub">cluster avg</div>
+                    </div>
+                    <div class="metric-value" id="metric-cpu">0%</div>
+                  </div><canvas id="chart-cpu" class="metric-chart"></canvas>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-header">
+                    <div>
+                      <div class="metric-label">Memory Usage</div>
+                      <div class="metric-sub">cluster avg</div>
+                    </div>
+                    <div class="metric-value" id="metric-mem">0%</div>
+                  </div><canvas id="chart-mem" class="metric-chart"></canvas>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Feature Vector -->
+          <article class="card">
+            <header class="card-header">
+              <div class="card-title">Feature Vector <span class="card-title-pill">7-D state</span></div>
+            </header>
+            <div class="card-body">
+              <div class="fv-grid">
+                <div class="fv-item">
+                  <div class="fv-name">Error Rate</div>
+                  <div class="fv-val" id="fv-err">0.00</div>
+                  <div class="fv-bar">
+                    <div class="fv-bar-fill" style="width:0%;background:var(--accent-red);" id="fv-err-bar"></div>
+                  </div>
+                </div>
+                <div class="fv-item">
+                  <div class="fv-name">Latency</div>
+                  <div class="fv-val" id="fv-lat">0</div>
+                  <div class="fv-bar">
+                    <div class="fv-bar-fill" style="width:0%;background:var(--accent-blue);" id="fv-lat-bar"></div>
+                  </div>
+                </div>
+                <div class="fv-item">
+                  <div class="fv-name">Req Rate</div>
+                  <div class="fv-val" id="fv-req">0.00 r/s</div>
+                  <div class="fv-bar">
+                    <div class="fv-bar-fill" style="width:0%;background:var(--accent-cyan);" id="fv-req-bar"></div>
+                  </div>
+                </div>
+                <div class="fv-item">
+                  <div class="fv-name">Pods</div>
+                  <div class="fv-val" id="fv-pods">0</div>
+                  <div class="fv-bar">
+                    <div class="fv-bar-fill" style="width:0%;background:var(--accent-green);" id="fv-pods-bar"></div>
+                  </div>
+                </div>
+                <div class="fv-item">
+                  <div class="fv-name">CPU</div>
+                  <div class="fv-val" id="fv-cpu">0%</div>
+                  <div class="fv-bar">
+                    <div class="fv-bar-fill" style="width:0%;background:var(--accent-yellow);" id="fv-cpu-bar"></div>
+                  </div>
+                </div>
+                <div class="fv-item">
+                  <div class="fv-name">Memory</div>
+                  <div class="fv-val" id="fv-mem">0MB</div>
+                  <div class="fv-bar">
+                    <div class="fv-bar-fill" style="width:0%;background:var(--accent-green);" id="fv-mem-bar"></div>
+                  </div>
+                </div>
+                <div class="fv-item">
+                  <div class="fv-name">Avg Lat</div>
+                  <div class="fv-val" id="fv-avg">0ms</div>
+                  <div class="fv-bar">
+                    <div class="fv-bar-fill" style="width:0%;background:var(--accent-purple);" id="fv-avg-bar"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Platform Topology -->
+          <article class="card span-3">
+            <header class="card-header">
+              <div class="card-title">Platform Topology <span class="card-title-pill">EDGE -&gt; GATEWAY -&gt; SERVICES -&gt; DATA -&gt; ARC++</span></div>
+            </header>
+            <div class="card-body">
+              <div class="dep-graph">
+                <div class="topology-caption">
+                  Logical microservice flow for the demo: traffic enters the edge tier, fans into service pods, persists through the data plane, and is supervised by the ARC++ resilience loop.
+                </div>
+                <div class="dep-row">
+                  <div class="dep-node dep-node-healthy" id="node-api"><span class="dep-node-label">Ingress Edge</span><span
+                      class="dep-node-status text-green" id="node-api-status">receiving</span></div>
+                  <div class="dep-arrow">&rarr;</div>
+                  <div class="dep-node dep-node-healthy" id="node-backend"><span
+                      class="dep-node-label">Gateway + Service Mesh</span><span class="dep-node-status text-green"
+                      id="node-backend-status">pods ready</span></div>
+                  <div class="dep-arrow">&rarr;</div>
+                  <div class="dep-node dep-node-healthy" id="node-db"><span class="dep-node-label">Data Plane</span><span
+                      class="dep-node-status text-green" id="node-db-status">state synced</span></div>
+                  <div class="dep-arrow">&rarr;</div>
+                  <div class="dep-node dep-node-healthy" id="node-cache"><span class="dep-node-label">ARC++ Control Loop</span><span
+                      class="dep-node-status text-green" id="node-cache-status">policy active</span></div>
+                </div>
+                <div class="dep-legend" style="margin-top:14px;">
+                  <span class="dep-service-meta">Services implied behind the mesh: catalog, inventory, checkout, telemetry, healing</span>
+                </div>
+              </div>
+              <div class="dep-legend">
+                <span><span class="legend-dot" style="background:#22c55e;"></span> Healthy</span>
+                <span><span class="legend-dot" style="background:#f97373;"></span> Impacted</span>
+                <span><span class="legend-dot" style="background:#38bdf8;"></span> Microservice stage</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- ═══════ FAILURES ═══════ -->
+      <div class="page" data-page="failures">
+        <div class="grid-2">
+          <article class="card">
+            <header class="card-header">
+              <div class="card-title">Anomaly Timeline <span class="card-title-pill">Incident narrative</span></div>
+              <div class="card-badge"><span class="card-badge-dot"></span><span id="timeline-label">Normal window</span>
+              </div>
+            </header>
+            <div class="card-body">
+              <div class="timeline" id="anomaly-timeline"></div>
+            </div>
+          </article>
+          <article class="card">
+            <header class="card-header">
+              <div class="card-title">Failure Insight <span class="card-title-pill">Root Cause</span></div>
+            </header>
+            <div class="card-body">
+              <div class="muted-label">Detected Issue</div>
+              <p id="failure-issue" class="insight-text">Elevated write latency on the primary database is causing queue
+                saturation and cascading retries in the backend tier.</p>
+              <div class="muted-label mt-12">Root Cause Hypothesis</div>
+              <p id="failure-rca" class="insight-text">Likely I/O contention on the database node following a burst of
+                traffic from the reporting service.</p>
+              <div class="muted-label mt-12">Impact Assessment</div>
+              <div class="stat-row">
+                <div class="stat-item">
+                  <div id="failure-services-hit" class="stat-val text-red">0</div>
+                  <div class="stat-label">Services Hit</div>
+                </div>
+                <div class="stat-item">
+                  <div id="failure-detect-time" class="stat-val text-yellow">0ms</div>
+                  <div class="stat-label">Time to Detect</div>
+                </div>
+                <div class="stat-item">
+                  <div id="failure-recovery-time" class="stat-val text-blue">0ms</div>
+                  <div class="stat-label">Recovery Time</div>
+                </div>
+                <div class="stat-item">
+                  <div id="failure-sla-held" class="stat-val text-green">Held</div>
+                  <div class="stat-label">SLA Held</div>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="card span-2">
+            <header class="card-header">
+              <div class="card-title">Failure Taxonomy <span class="card-title-pill">9 Categories</span></div>
+            </header>
+            <div class="card-body">
+              <div class="tax-grid">
+                <div class="tax-item" data-taxonomy="resource_issue">
+                  <div class="tax-icon" style="background:rgba(239,68,68,0.12);color:var(--accent-red);">RS</div>
+                  <div>
+                    <div class="tax-name">Resource Failures</div>
+                    <div class="tax-desc">CPU, memory saturation</div>
+                  </div>
+                </div>
+                <div class="tax-item" data-taxonomy="network_issue">
+                  <div class="tax-icon" style="background:rgba(59,130,246,0.12);color:var(--accent-blue);">NW</div>
+                  <div>
+                    <div class="tax-name">Network Failures</div>
+                    <div class="tax-desc">Latency, packet loss</div>
+                  </div>
+                </div>
+                <div class="tax-item" data-taxonomy="dependency_failure">
+                  <div class="tax-icon" style="background:rgba(239,68,68,0.12);color:var(--accent-red);">DP</div>
+                  <div>
+                    <div class="tax-name">Dependency Failures</div>
+                    <div class="tax-desc">DB, cache, upstream</div>
+                  </div>
+                </div>
+                <div class="tax-item" data-taxonomy="application_failure">
+                  <div class="tax-icon" style="background:rgba(168,85,247,0.12);color:var(--accent-purple);">AP</div>
+                  <div>
+                    <div class="tax-name">Application Failures</div>
+                    <div class="tax-desc">Errors, crashes, OOM</div>
+                  </div>
+                </div>
+                <div class="tax-item" data-taxonomy="traffic_failure">
+                  <div class="tax-icon" style="background:rgba(234,179,8,0.12);color:var(--accent-yellow);">TF</div>
+                  <div>
+                    <div class="tax-name">Traffic Failures</div>
+                    <div class="tax-desc">Load spikes, bursts</div>
+                  </div>
+                </div>
+                <div class="tax-item" data-taxonomy="cascading_failure">
+                  <div class="tax-icon" style="background:rgba(249,115,22,0.12);color:var(--accent-orange);">CF</div>
+                  <div>
+                    <div class="tax-name">Cascading Failures</div>
+                    <div class="tax-desc">Cross-tier propagation</div>
+                  </div>
+                </div>
+                <div class="tax-item" data-taxonomy="partial_degradation">
+                  <div class="tax-icon" style="background:rgba(6,182,212,0.12);color:var(--accent-cyan);">PD</div>
+                  <div>
+                    <div class="tax-name">Partial Degradation</div>
+                    <div class="tax-desc">Slow drift, brownout</div>
+                  </div>
+                </div>
+                <div class="tax-item" data-taxonomy="deployment_failure">
+                  <div class="tax-icon" style="background:rgba(34,197,94,0.12);color:var(--accent-green);">DY</div>
+                  <div>
+                    <div class="tax-name">Deployment Failures</div>
+                    <div class="tax-desc">Bad rollout, config</div>
+                  </div>
+                </div>
+                <div class="tax-item" data-taxonomy="state_cache_failure">
+                  <div class="tax-icon" style="background:rgba(168,85,247,0.12);color:var(--accent-purple);">SC</div>
+                  <div>
+                    <div class="tax-name">State/Cache Failures</div>
+                    <div class="tax-desc">Stale data, corruption</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- ═══════ ACTIONS ═══════ -->
+      <div class="page" data-page="actions">
+        <div class="grid-2">
+          <article class="card">
+            <header class="card-header">
+              <div class="card-title">Action Engine <span class="card-title-pill">Multi-strategy</span></div>
+            </header>
+            <div class="card-body">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Action</th>
+                    <th>Score ↓</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="action-table-body">
+                  <tr>
+                    <td>Awaiting live optimizer</td>
+                    <td class="score-chip">--</td>
+                    <td><span class="tag tag-selected">Pending</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+          <article class="card">
+            <header class="card-header">
+              <div class="card-title">Optimizer <span class="card-title-pill">Core Decision Engine</span></div>
+            </header>
+            <div class="card-body">
+              <div class="formula-box">
+                <div class="formula-comment">// Multi-Objective Scoring Function</div>
+                <div>score(a) = w₁·<span class="text-green">recovery_time</span> + w₂·<span
+                    class="text-blue">cost</span> + w₃·<span class="text-yellow">risk</span> + w₄·<span
+                    class="text-orange">sla_penalty</span></div>
+                <br>
+                <div class="formula-comment">// Decision Rule</div>
+                <div>best_action = <span class="text-cyan">argmin</span>(score) <span class="formula-comment">// live
+                    optimizer output</span></div>
+              </div>
+              <div class="weights-grid mt-16">
+                <div class="weight-row">
+                  <div class="weight-label"><span>Recovery Time (w₁)</span><span id="opt-weight-time-val">40%</span></div>
+                  <div class="weight-bar">
+                    <div id="opt-weight-time-fill" class="weight-bar-fill" style="width:40%;background:var(--accent-green);"></div>
+                  </div>
+                </div>
+                <div class="weight-row">
+                  <div class="weight-label"><span>Cost (w₂)</span><span id="opt-weight-cost-val">20%</span></div>
+                  <div class="weight-bar">
+                    <div id="opt-weight-cost-fill" class="weight-bar-fill" style="width:20%;background:var(--accent-blue);"></div>
+                  </div>
+                </div>
+                <div class="weight-row">
+                  <div class="weight-label"><span>Risk (w₃)</span><span id="opt-weight-risk-val">25%</span></div>
+                  <div class="weight-bar">
+                    <div id="opt-weight-risk-fill" class="weight-bar-fill" style="width:25%;background:var(--accent-yellow);"></div>
+                  </div>
+                </div>
+                <div class="weight-row">
+                  <div class="weight-label"><span>SLA Impact (w₄)</span><span id="opt-weight-sla-val">15%</span></div>
+                  <div class="weight-bar">
+                    <div id="opt-weight-sla-fill" class="weight-bar-fill" style="width:15%;background:var(--accent-orange);"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="confidence-row">
+                <div>
+                  <div class="muted-label">Final Confidence</div>
+                  <div id="confidence-score" class="confidence-score">0.00</div>
+                </div>
+                <div class="confidence-bar">
+                  <div id="confidence-fill" class="confidence-fill" style="width:0%;"></div>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="card span-2">
+            <header class="card-header">
+              <div class="card-title">Simulation Engine <span class="card-title-pill">Outcome Prediction</span></div>
+            </header>
+            <div class="card-body">
+              <div class="sim-grid" id="simulation-grid">
+                <div class="sim-card sim-selected">
+                  <div class="learning-label">Pending</div>
+                  <div class="sim-title">Waiting for live simulation</div>
+                  <div class="sim-meta"><span>Recovery: <span class="text-green">--</span></span><span>Cost: <span
+                        class="text-green">--</span></span></div>
+                  <div class="sim-meta"><span>Risk: <span class="text-green">--</span></span><span
+                      class="sim-pill">Awaiting input</span></div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- ═══════ LEARNING ═══════ -->
+      <div class="page" data-page="learning">
+        <div class="grid-2">
+          <article class="card">
+            <header class="card-header">
+              <div class="card-title">ML Architecture <span class="card-title-pill">Ensemble</span></div>
+            </header>
+            <div class="card-body">
+              <div class="muted-label">Ensemble Aggregation Formula</div>
+              <div class="formula-box mt-12">
+                <div>final_score = w₁·<span class="text-red">IF_score</span> + w₂·<span
+                    class="text-blue">LSTM_score</span> + w₃·<span class="text-yellow">Z_score</span></div>
+                <br>
+                <div class="formula-comment">// ML is used for detection only</div>
+                <div class="formula-comment">// Decisions are made by the optimizer</div>
+              </div>
+              <div class="muted-label mt-16">ML Scope</div>
+              <div class="stat-row">
+                <div class="stat-item">
+                  <div class="stat-val text-green">Yes</div>
+                  <div class="stat-label">Detection</div>
+                </div>
+                <div class="stat-item">
+                  <div class="stat-val text-green">Yes</div>
+                  <div class="stat-label">Pattern Rec.</div>
+                </div>
+                <div class="stat-item">
+                  <div class="stat-val text-green">Yes</div>
+                  <div class="stat-label">Prediction</div>
+                </div>
+                <div class="stat-item">
+                  <div class="stat-val text-red">No</div>
+                  <div class="stat-label">Direct Action</div>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="card">
+            <header class="card-header">
+              <div class="card-title">Learning Feedback <span class="card-title-pill">Continuous</span></div>
+            </header>
+            <div class="card-body">
+              <div class="learning-grid">
+                <div class="learning-card learning-bad">
+                  <div class="learning-label">Previous Strategy</div>
+                  <div id="learning-prev-outcome" class="learning-outcome">Action: <span class="text-yellow">Scale Backend</span><br>Outcome: slow
+                    recovery, prolonged error budget burn.</div>
+                  <div id="learning-prev-badge" class="label-badge-bad"><span>No</span><span>Underfit to DB-bound failures</span></div>
+                </div>
+                <div class="learning-card learning-good">
+                  <div class="learning-label">Current Strategy</div>
+                  <div id="learning-current-outcome" class="learning-outcome">Action: <span class="text-green">Restart DB Pod</span><br>Outcome: fast
+                    recovery, minimal user impact.</div>
+                  <div id="learning-current-badge" class="label-badge-good"><span>OK</span><span>Policy updated from live feedback</span></div>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="card">
+            <header class="card-header">
+              <div class="card-title">Confidence System <span class="card-title-pill">Adaptive</span></div>
+            </header>
+            <div class="card-body">
+              <div class="formula-box">
+                <div class="formula-comment">// Confidence Calculation</div>
+                <div>confidence = w₁·<span class="text-cyan">ML_conf</span> + w₂·<span class="text-blue">sim_conf</span>
+                  + w₃·<span class="text-green">hist_success</span> + w₄·<span class="text-orange">accuracy</span> + w₅·<span class="text-purple">consistency</span>
+                </div>
+              </div>
+              <div class="muted-label mt-16">Execution Mode Thresholds</div>
+              <table class="mt-12">
+                <thead>
+                  <tr>
+                    <th>Range</th>
+                    <th>Mode</th>
+                    <th>Behavior</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="text-red">0.0 – 0.5</td>
+                    <td>Safe Fallback</td>
+                    <td>Conservative, human approval</td>
+                  </tr>
+                  <tr>
+                    <td class="text-yellow">0.5 – 0.8</td>
+                    <td>Hybrid</td>
+                    <td>Validated automation</td>
+                  </tr>
+                  <tr>
+                    <td class="text-green">0.8 – 1.0</td>
+                    <td>Autonomous</td>
+                    <td>Full self-healing</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+          <article class="card">
+            <header class="card-header">
+              <div class="card-title">Weight Adaptation <span class="card-title-pill">Live</span></div>
+            </header>
+            <div class="card-body">
+              <div class="muted-label">Feedback Loop</div>
+              <p class="insight-text">After every execution, ARC++ stores {state, action, predicted_outcome,
+                actual_outcome, success} and adapts.</p>
+              <div class="muted-label mt-12">Adaptation Actions</div>
+              <div class="mt-12">
+                <div class="ml-bar-row"><span class="ml-bar-label">Penalize</span>
+                  <div class="ml-bar">
+                    <div id="learning-penalty-fill" class="ml-bar-fill" style="width:0%;background:var(--accent-red);"></div>
+                  </div><span id="learning-penalty-val" class="ml-bar-value">-0.0</span>
+                </div>
+                <div class="ml-bar-row"><span class="ml-bar-label">Reward</span>
+                  <div class="ml-bar">
+                    <div id="learning-reward-fill" class="ml-bar-fill" style="width:0%;background:var(--accent-green);"></div>
+                  </div><span id="learning-reward-val" class="ml-bar-value">+0.0</span>
+                </div>
+                <div class="ml-bar-row"><span class="ml-bar-label">Weights</span>
+                  <div class="ml-bar">
+                    <div id="learning-weights-fill" class="ml-bar-fill" style="width:0%;background:var(--accent-blue);"></div>
+                  </div><span id="learning-weights-val" class="ml-bar-value">stable</span>
+                </div>
+                <div class="ml-bar-row"><span class="ml-bar-label">Sim Model</span>
+                  <div class="ml-bar">
+                    <div id="learning-sim-fill" class="ml-bar-fill" style="width:0%;background:var(--accent-purple);"></div>
+                  </div><span id="learning-sim-val" class="ml-bar-value">steady</span>
+                </div>
+              </div>
+              <p class="insight-text mt-12">System evolves: <span class="text-yellow">reactive</span> -&gt; <span
+                  class="text-cyan">predictive</span> -&gt; <span class="text-green">adaptive</span></p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- ═══════ CHAOS ═══════ -->
+      <div class="page" data-page="chaos">
+        <div class="grid-1">
+          <!-- Chaos Experiment Buttons -->
+          <article class="card">
+            <header class="card-header">
+              <div class="card-title">Chaos Control <span class="card-title-pill">Controlled Failure Injection</span>
+              </div>
+              <div class="card-badge"><span class="card-badge-dot"></span><span id="chaos-status-label">Idle ·
+                  Ready</span></div>
+            </header>
+            <div class="card-body">
+              <div class="chaos-grid">
+                <button class="chaos-btn" data-chaos="cpu">
+                  <div class="chaos-title">Inject CPU Spike</div>
+                  <div class="chaos-sub">Simulate hot node contention on backend</div>
+                  <div class="chaos-pill">Impact: backend pods</div>
+                </button>
+                <button class="chaos-btn" data-chaos="latency">
+                  <div class="chaos-title">Inject Latency</div>
+                  <div class="chaos-sub">Stress DB read/write paths with I/O lock</div>
+                  <div class="chaos-pill">Impact: database</div>
+                </button>
+                <button class="chaos-btn" data-chaos="kill-pod">
+                  <div class="chaos-title">Kill Pod</div>
+                  <div class="chaos-sub">Terminate random pod, test self-healing</div>
+                  <div class="chaos-pill">Impact: api/backend</div>
+                </button>
+                <button class="chaos-btn" data-chaos="cascade">
+                  <div class="chaos-title">Cascade Failure</div>
+                  <div class="chaos-sub">Fan-out retries across all tiers</div>
+                  <div class="chaos-pill">Impact: full path</div>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Live Incident Simulation -->
+          <article class="card">
+            <header class="card-header">
+              <div class="card-title">Live Incident Simulation <span class="card-title-pill">ARC++ Decision
+                  Pipeline</span></div>
+              <span class="incident-status incident-idle" id="incident-badge">Idle</span>
+            </header>
+            <div class="card-body">
+              <div class="pipeline-steps" id="pipeline-steps">
+                <div class="pipeline-step" data-step="inject">
+                  <div class="pipeline-step-icon">Inj</div>
+                  <div class="pipeline-step-label">Inject</div>
+                  <div class="pipeline-step-time" id="step-time-0"></div>
+                </div>
+                <div class="pipeline-step" data-step="detect">
+                  <div class="pipeline-step-icon">Det</div>
+                  <div class="pipeline-step-label">Detect</div>
+                  <div class="pipeline-step-time" id="step-time-1"></div>
+                </div>
+                <div class="pipeline-step" data-step="classify">
+                  <div class="pipeline-step-icon">Cls</div>
+                  <div class="pipeline-step-label">Classify</div>
+                  <div class="pipeline-step-time" id="step-time-2"></div>
+                </div>
+                <div class="pipeline-step" data-step="simulate">
+                  <div class="pipeline-step-icon">Sim</div>
+                  <div class="pipeline-step-label">Simulate</div>
+                  <div class="pipeline-step-time" id="step-time-3"></div>
+                </div>
+                <div class="pipeline-step" data-step="optimize">
+                  <div class="pipeline-step-icon">Opt</div>
+                  <div class="pipeline-step-label">Optimize</div>
+                  <div class="pipeline-step-time" id="step-time-4"></div>
+                </div>
+                <div class="pipeline-step" data-step="execute">
+                  <div class="pipeline-step-icon">Exe</div>
+                  <div class="pipeline-step-label">Execute</div>
+                  <div class="pipeline-step-time" id="step-time-5"></div>
+                </div>
+                <div class="pipeline-step" data-step="heal">
+                  <div class="pipeline-step-icon">Heal</div>
+                  <div class="pipeline-step-label">Heal</div>
+                  <div class="pipeline-step-time" id="step-time-6"></div>
+                </div>
+                <div class="pipeline-step" data-step="learn">
+                  <div class="pipeline-step-icon">Lrn</div>
+                  <div class="pipeline-step-label">Learn</div>
+                  <div class="pipeline-step-time" id="step-time-7"></div>
+                </div>
+              </div>
+              <div class="incident-log" id="incident-log">
+                <div class="log-entry"><span class="log-time">ready</span><span class="log-msg">ARC++ decision engine
+                    idle. Select a chaos experiment to begin.</span></div>
+              </div>
+            </div>
+          </article>
+
+          <div class="grid-2">
+            <!-- Platform Components -->
+            <article class="card">
+              <header class="card-header">
+                <div class="card-title">Platform Components <span class="card-title-pill">Live health</span></div>
+              </header>
+              <div class="card-body">
+                <div class="pod-grid" id="pod-grid">
+                  <div class="pod-card pod-healthy" id="pod-0">
+                    <div class="pod-header"><span class="pod-name">Frontend</span><span
+                        class="pod-status-badge pod-running" id="pod-0-status">Running</span></div>
+                    <div class="pod-meta"><span class="pod-meta-item">Pods: <span class="pod-meta-val"
+                          id="pod-0-pods">1</span></span><span class="pod-meta-item">CPU: <span class="pod-meta-val"
+                          id="pod-0-cpu">12%</span></span><span class="pod-meta-item">Mem: <span class="pod-meta-val"
+                          id="pod-0-mem">45MB</span></span></div>
+                  </div>
+                  <div class="pod-card pod-healthy" id="pod-1">
+                    <div class="pod-header"><span class="pod-name">Backend</span><span
+                        class="pod-status-badge pod-running" id="pod-1-status">Running</span></div>
+                    <div class="pod-meta"><span class="pod-meta-item">Pods: <span class="pod-meta-val"
+                          id="pod-1-pods">1</span></span><span class="pod-meta-item">CPU: <span class="pod-meta-val"
+                          id="pod-1-cpu">34%</span></span><span class="pod-meta-item">Mem: <span class="pod-meta-val"
+                          id="pod-1-mem">128MB</span></span></div>
+                  </div>
+                  <div class="pod-card pod-healthy" id="pod-2">
+                    <div class="pod-header"><span class="pod-name">Orchestrator</span><span
+                        class="pod-status-badge pod-running" id="pod-2-status">Running</span></div>
+                    <div class="pod-meta"><span class="pod-meta-item">Pods: <span class="pod-meta-val"
+                          id="pod-2-pods">1</span></span><span class="pod-meta-item">CPU: <span class="pod-meta-val"
+                          id="pod-2-cpu">28%</span></span><span class="pod-meta-item">Mem: <span class="pod-meta-val"
+                          id="pod-2-mem">112MB</span></span></div>
+                  </div>
+                  <div class="pod-card pod-healthy" id="pod-3">
+                    <div class="pod-header"><span class="pod-name">Anomaly Detector</span><span
+                        class="pod-status-badge pod-running" id="pod-3-status">Running</span></div>
+                    <div class="pod-meta"><span class="pod-meta-item">Pods: <span class="pod-meta-val"
+                          id="pod-3-pods">1</span></span><span class="pod-meta-item">CPU: <span class="pod-meta-val"
+                          id="pod-3-cpu">41%</span></span><span class="pod-meta-item">Mem: <span class="pod-meta-val"
+                          id="pod-3-mem">512MB</span></span></div>
+                  </div>
+                  <div class="pod-card pod-healthy" id="pod-4">
+                    <div class="pod-header"><span class="pod-name">Healer</span><span
+                        class="pod-status-badge pod-running" id="pod-4-status">Running</span></div>
+                    <div class="pod-meta"><span class="pod-meta-item">Pods: <span class="pod-meta-val"
+                          id="pod-4-pods">1</span></span><span class="pod-meta-item">CPU: <span class="pod-meta-val"
+                          id="pod-4-cpu">22%</span></span><span class="pod-meta-item">Mem: <span class="pod-meta-val"
+                          id="pod-4-mem">384MB</span></span></div>
+                  </div>
+                  <div class="pod-card pod-healthy" id="pod-5">
+                    <div class="pod-header"><span class="pod-name">Chaos Injector</span><span
+                        class="pod-status-badge pod-running" id="pod-5-status">Running</span></div>
+                    <div class="pod-meta"><span class="pod-meta-item">Pods: <span class="pod-meta-val"
+                          id="pod-5-pods">1</span></span><span class="pod-meta-item">CPU: <span class="pod-meta-val"
+                          id="pod-5-cpu">8%</span></span><span class="pod-meta-item">Mem: <span class="pod-meta-val"
+                          id="pod-5-mem">64MB</span></span></div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Backend Service Impact -->
+            <article class="card">
+              <header class="card-header">
+                <div class="card-title">Backend Service Impact <span class="card-title-pill">Real-time</span></div>
+              </header>
+              <div class="card-body">
+                <div class="impact-grid" id="impact-grid">
+                  <div class="impact-item" id="impact-err">
+                    <div class="impact-metric text-green" id="impact-err-val">0.21%</div>
+                    <div class="impact-name">Error Rate</div>
+                    <div class="impact-label">per minute</div>
+                  </div>
+                  <div class="impact-item" id="impact-lat">
+                    <div class="impact-metric text-green" id="impact-lat-val">142ms</div>
+                    <div class="impact-name">Latency P95</div>
+                    <div class="impact-label">response time</div>
+                  </div>
+                  <div class="impact-item" id="impact-cpu">
+                    <div class="impact-metric text-green" id="impact-cpu-val">34%</div>
+                    <div class="impact-name">CPU Usage</div>
+                    <div class="impact-label">cluster avg</div>
+                  </div>
+                  <div class="impact-item" id="impact-mem">
+                    <div class="impact-metric text-green" id="impact-mem-val">68%</div>
+                    <div class="impact-name">Memory</div>
+                    <div class="impact-label">cluster avg</div>
+                  </div>
+                </div>
+                <div class="k8s-section">
+                  <div class="k8s-title">Kubernetes Actions Taken</div>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Time</th>
+                        <th>Action</th>
+                        <th>Target</th>
+                        <th>Result</th>
+                      </tr>
+                    </thead>
+                    <tbody id="k8s-action-log">
+                      <tr>
+                        <td class="text-cyan">—</td>
+                        <td>—</td>
+                        <td>—</td>
+                        <td class="text-green">Awaiting</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ AI INSIGHTS ═══════ -->
+      <div class="page" data-page="ai-insights">
+        <div class="grid-1">
+
+          <!-- AI Status Summary (Hero Card) -->
+          <div class="ai-hero">
+            <div class="ai-hero-header">
+              <div class="ai-badge"><span class="ai-badge-dot"></span> Gemini AI Narrator</div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <span class="ai-model-pill" id="ai-model-label">gemini-2.5-flash</span>
+                <button class="ai-refresh-btn" id="ai-refresh-status" title="Refresh AI summary">↻ Refresh</button>
+              </div>
+            </div>
+            <div class="ai-summary-text" id="ai-status-summary">
+              <span class="ai-loading"><span class="ai-loading-dot"></span><span class="ai-loading-dot"></span><span class="ai-loading-dot"></span></span>
+              &nbsp; Connecting to Gemini AI...
+            </div>
+            <div class="ai-timestamp" id="ai-status-timestamp">
+              <span>Time:</span> <span id="ai-status-time">Loading...</span>
+              <span style="margin-left:auto;" id="ai-status-source"></span>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <!-- Incident Narrator -->
+            <article class="card">
+              <header class="card-header">
+                <div class="card-title">
+                  <div class="ai-section-header" style="margin-bottom:0">
+                    <div class="ai-section-icon" style="background:rgba(239,68,68,0.1);">IN</div>
+                    <div>
+                      <div class="ai-section-title">Incident Narrator</div>
+                      <div class="ai-section-sub">What happened during the last chaos experiment</div>
+                    </div>
+                  </div>
+                </div>
+              </header>
+              <div class="card-body">
+                <div class="ai-narrative-card" id="ai-incident-card">
+                  <div class="ai-narrative-label">
+                    <span style="color:var(--accent-purple);">●</span> Latest Incident Analysis
+                  </div>
+                  <div class="ai-narrative-body" id="ai-incident-narrative">
+                    No incidents analyzed yet. Run a chaos experiment from the Chaos Control tab and the AI will explain what happened in plain English.
+                  </div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+                  <button class="ai-inline-btn" onclick="requestAiExplain()">Re-analyze Last Incident</button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Learning Insights -->
+            <article class="card">
+              <header class="card-header">
+                <div class="card-title">
+                  <div class="ai-section-header" style="margin-bottom:0">
+                    <div class="ai-section-icon" style="background:rgba(34,197,94,0.1);">LR</div>
+                    <div>
+                      <div class="ai-section-title">Learning Insights</div>
+                      <div class="ai-section-sub">What the feedback loop has learned so far</div>
+                    </div>
+                  </div>
+                </div>
+                <button class="ai-refresh-btn" id="ai-refresh-learning" title="Refresh learning insight">↻</button>
+              </header>
+              <div class="card-body">
+                <div class="ai-narrative-card" id="ai-learning-card">
+                  <div class="ai-narrative-label">
+                    <span style="color:var(--accent-green);">●</span> Feedback Loop Intelligence
+                  </div>
+                  <div class="ai-narrative-body" id="ai-learning-insight">
+                    <span class="ai-loading"><span class="ai-loading-dot"></span><span class="ai-loading-dot"></span><span class="ai-loading-dot"></span></span>
+                    &nbsp; Analyzing learning history...
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- AI Narration Log (like a chat feed) -->
+          <article class="card">
+            <header class="card-header">
+              <div class="card-title">AI Narration Feed <span class="card-title-pill">Live Commentary</span></div>
+              <div class="card-badge"><span class="card-badge-dot" style="background:var(--accent-purple);"></span> Gemini Powered</div>
+            </header>
+            <div class="card-body">
+              <div class="incident-log" id="ai-narration-log" style="max-height:250px; font-family:system-ui,sans-serif; font-size:13px;">
+                <div class="log-entry"><span class="log-time" style="color:var(--accent-purple);">AI</span><span class="log-msg">Gemini AI narrator initialized. I'll provide real-time explanations as your system operates.</span></div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      // Tab switching
+      var tabs = document.querySelectorAll(".nav-tab");
+      var pages = document.querySelectorAll(".page");
+      tabs.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var t = btn.getAttribute("data-tab");
+          tabs.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          pages.forEach(function (p) { p.classList.toggle("active", p.getAttribute("data-page") === t); });
+          if (t === "dashboard") setTimeout(drawAllCharts, 60);
+        });
+      });
+
+      // Health status toggle
+      var statusBadge = document.getElementById("status-badge");
+      var statusDot = document.getElementById("status-dot");
+      var statusLabel = document.getElementById("status-label");
+      var anomalyScoreEl = document.getElementById("anomaly-score");
+      var failuresEl = document.getElementById("active-failures");
+      var reliabilityEl = document.getElementById("reliability-score");
+      var decisionLatencyEl = document.getElementById("decision-latency");
+      var confidenceScoreEl = document.getElementById("confidence-score");
+      var confidenceFillEl = document.getElementById("confidence-fill");
+      var nodeApiEl = document.getElementById("node-api");
+      var nodeBackendEl = document.getElementById("node-backend");
+      var nodeDbEl = document.getElementById("node-db");
+      var nodeCacheEl = document.getElementById("node-cache");
+      var nodeApiStatusEl = document.getElementById("node-api-status");
+      var nodeBackendStatusEl = document.getElementById("node-backend-status");
+      var nodeDbStatusEl = document.getElementById("node-db-status");
+      var nodeCacheStatusEl = document.getElementById("node-cache-status");
+      var mlSeverityVal = document.getElementById("ml-severity-val");
+      var confArc = document.getElementById("conf-arc");
+      var confRingVal = document.getElementById("conf-ring-val");
+      var execMode = document.getElementById("exec-mode");
+      var mlAggScore = document.getElementById("ml-agg-score");
+      var mlIsoWeightFill = document.getElementById("ml-iso-weight-fill");
+      var mlIsoWeightVal = document.getElementById("ml-iso-weight-val");
+      var mlLstmWeightFill = document.getElementById("ml-lstm-weight-fill");
+      var mlLstmWeightVal = document.getElementById("ml-lstm-weight-val");
+      var mlZWeightFill = document.getElementById("ml-z-weight-fill");
+      var mlZWeightVal = document.getElementById("ml-z-weight-val");
+      var optWeightTimeFill = document.getElementById("opt-weight-time-fill");
+      var optWeightTimeVal = document.getElementById("opt-weight-time-val");
+      var optWeightCostFill = document.getElementById("opt-weight-cost-fill");
+      var optWeightCostVal = document.getElementById("opt-weight-cost-val");
+      var optWeightRiskFill = document.getElementById("opt-weight-risk-fill");
+      var optWeightRiskVal = document.getElementById("opt-weight-risk-val");
+      var optWeightSlaFill = document.getElementById("opt-weight-sla-fill");
+      var optWeightSlaVal = document.getElementById("opt-weight-sla-val");
+      var failureServicesHitEl = document.getElementById("failure-services-hit");
+      var failureDetectTimeEl = document.getElementById("failure-detect-time");
+      var failureRecoveryTimeEl = document.getElementById("failure-recovery-time");
+      var failureSlaHeldEl = document.getElementById("failure-sla-held");
+      var simulationGridEl = document.getElementById("simulation-grid");
+      var learningPrevOutcomeEl = document.getElementById("learning-prev-outcome");
+      var learningPrevBadgeEl = document.getElementById("learning-prev-badge");
+      var learningCurrentOutcomeEl = document.getElementById("learning-current-outcome");
+      var learningCurrentBadgeEl = document.getElementById("learning-current-badge");
+      var learningPenaltyFillEl = document.getElementById("learning-penalty-fill");
+      var learningPenaltyValEl = document.getElementById("learning-penalty-val");
+      var learningRewardFillEl = document.getElementById("learning-reward-fill");
+      var learningRewardValEl = document.getElementById("learning-reward-val");
+      var learningWeightsFillEl = document.getElementById("learning-weights-fill");
+      var learningWeightsValEl = document.getElementById("learning-weights-val");
+      var learningSimFillEl = document.getElementById("learning-sim-fill");
+      var learningSimValEl = document.getElementById("learning-sim-val");
+      var taxonomyEls = document.querySelectorAll(".tax-item[data-taxonomy]");
+      var mlIsoStatusEl = document.getElementById("ml-iso");
+      var mlLstmStatusEl = document.getElementById("ml-lstm");
+      var mlZStatusEl = document.getElementById("ml-zscore");
+
+      function setModelChip(el, state, label) {
+        if (!el) return;
+        el.className = "ml-model-status";
+        if (state === "anomaly") el.classList.add("ml-status-anomaly");
+        else if (state === "elevated" || state === "warming") el.classList.add("ml-status-warning");
+        else el.classList.add("ml-status-normal");
+        el.textContent = label;
+      }
+
+      function updateModelCards(status, result) {
+        var modelStatus = (status && status.model) || {};
+        var models = modelStatus.models || {};
+        var threshold = asNumber(modelStatus.threshold, -0.3);
+        var subScores = (result && result.trace && result.trace.ml && result.trace.ml.sub_scores) || {};
+
+        if (result && result.trace && result.trace.ml) {
+          [
+            { el: mlIsoStatusEl, ready: models.isolation_forest !== false, score: subScores.isolation_forest },
+            { el: mlLstmStatusEl, ready: models.lstm_sequence !== false, score: subScores.lstm },
+            { el: mlZStatusEl, ready: models.zscore !== false, score: subScores.zscore }
+          ].forEach(function (item) {
+            if (!item.ready || item.score === undefined || item.score === null) {
+              setModelChip(item.el, "warming", item.ready ? "No signal" : "Warming");
+              return;
+            }
+            var score = asNumber(item.score, 0);
+            if (score < threshold) setModelChip(item.el, "anomaly", "Anomaly");
+            else if (score < 0) setModelChip(item.el, "elevated", "Elevated");
+            else setModelChip(item.el, "normal", "Normal");
+          });
+          return;
+        }
+
+        setModelChip(mlIsoStatusEl, models.isolation_forest ? "normal" : "warming", models.isolation_forest ? "Ready" : "Warming");
+        setModelChip(mlLstmStatusEl, models.lstm_sequence ? "normal" : "warming", models.lstm_sequence ? "Ready" : "Warming");
+        setModelChip(mlZStatusEl, models.zscore ? "normal" : "warming", models.zscore ? "Ready" : "Warming");
+      }
+
+      function setMLStatus(status) {
+        return status;
+      }
+
+      function setStatus(status) {
+        statusBadge.classList.remove("status-healthy", "status-degraded", "status-critical");
+        statusDot.classList.remove("status-dot-critical", "status-dot-degraded");
+        if (status === "healthy") {
+          statusBadge.classList.add("status-healthy"); statusLabel.textContent = "Healthy";
+        } else if (status === "degraded") {
+          statusBadge.classList.add("status-degraded"); statusDot.classList.add("status-dot-degraded"); statusLabel.textContent = "Degraded";
+        } else {
+          statusBadge.classList.add("status-critical"); statusDot.classList.add("status-dot-critical"); statusLabel.textContent = "Critical";
+        }
+        document.querySelectorAll(".segmented-toggle button").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-status") === status); });
+      }
+
+      // Timeline
+      var timelineEl = document.getElementById("anomaly-timeline");
+      var timelineLabelEl = document.getElementById("timeline-label");
+      var baseTimeline = [
+        { time: "ready", label: "Live Prometheus feed connected", type: "normal" },
+        { time: "ready", label: "ML ensemble warming on healthy traffic", type: "normal" },
+        { time: "ready", label: "Waiting for a real incident trace", type: "action" },
+      ];
+      function renderTimeline(items) {
+        if (!timelineEl) return;
+        timelineEl.innerHTML = "";
+        items.forEach(function (item) {
+          var d = document.createElement("div"); d.className = "timeline-item";
+          if (item.type === "critical") d.classList.add("critical");
+          if (item.type === "action") d.classList.add("action");
+          if (item.type === "recovered") d.classList.add("recovered");
+          d.innerHTML = '<div class="timeline-dot"></div><div class="timeline-time">' + item.time + '</div><div class="timeline-label-text">' + item.label + '</div>';
+          timelineEl.appendChild(d);
+        });
+      }
+      renderTimeline(baseTimeline);
+
+      // Prometheus charts
+      function drawSeriesChart(id, series, color, unit, decimals) {
+        var c = document.getElementById(id);
+        if (!c || c.offsetParent === null) return;
+        var ctx = c.getContext("2d");
+        var dpr = window.devicePixelRatio || 1;
+        var w = c.width = c.clientWidth * dpr;
+        var h = c.height = c.clientHeight * dpr;
+        ctx.clearRect(0, 0, w, h);
+        var pL = 42 * dpr, pR = 8 * dpr, pT = 8 * dpr, pB = 18 * dpr;
+        var cW = w - pL - pR, cH = h - pT - pB;
+        var pts = Array.isArray(series) && series.length ? series.slice() : [0, 0, 0, 0, 0, 0];
+        var n = pts.length;
+        var mn = Math.min.apply(null, pts) * 0.9, mx = Math.max.apply(null, pts) * 1.1;
+        if (mx - mn < 0.05) mx = mn + 0.1;
+        ctx.strokeStyle = "rgba(255,255,255,0.05)"; ctx.lineWidth = 1;
+        ctx.font = (8 * dpr) + "px system-ui"; ctx.fillStyle = "rgba(255,255,255,0.2)"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        for (var g = 0; g <= 4; g++) {
+          var gy = pT + (g / 4) * cH; ctx.beginPath(); ctx.moveTo(pL, gy); ctx.lineTo(w - pR, gy); ctx.stroke();
+          var tk = mx - (g / 4) * (mx - mn);
+          var fixed = (decimals !== undefined) ? Number(tk).toFixed(decimals) : (tk < 1 ? Number(tk).toFixed(2) : Number(tk).toFixed(0));
+          ctx.fillText(fixed + (unit || ""), pL - 4 * dpr, gy);
+        }
+        ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+        ["-5m", "-4m", "-3m", "-2m", "-1m", "now"].forEach(function (l, i) { ctx.fillText(l, pL + (i / 5) * cW, h - pB + 3 * dpr); });
+        function tX(i) { return pL + (i / (n - 1)) * cW; }
+        function tY(v) { return pT + (1 - (v - mn) / (mx - mn)) * cH; }
+        ctx.beginPath(); ctx.moveTo(tX(0), tY(pts[0]));
+        for (var j = 1; j < n; j++) ctx.lineTo(tX(j), tY(pts[j]));
+        ctx.lineTo(tX(n - 1), pT + cH); ctx.lineTo(tX(0), pT + cH); ctx.closePath();
+        var gr = ctx.createLinearGradient(0, pT, 0, pT + cH);
+        gr.addColorStop(0, color.replace(")", ",0.18)").replace("rgb", "rgba")); gr.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = gr; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(tX(0), tY(pts[0]));
+        for (var k = 1; k < n; k++) ctx.lineTo(tX(k), tY(pts[k]));
+        ctx.strokeStyle = color; ctx.lineWidth = 2 * dpr; ctx.lineJoin = "round"; ctx.stroke();
+      }
+      function drawAllCharts(history) {
+        history = history || {};
+        drawSeriesChart("chart-error", history.error_rate_pct || [0], "rgb(239,68,68)", "%", 2);
+        drawSeriesChart("chart-latency", history.latency_ms || [0], "rgb(59,130,246)", "", 0);
+        drawSeriesChart("chart-cpu", history.cpu_pct || [0], "rgb(234,179,8)", "%", 0);
+        drawSeriesChart("chart-mem", history.memory_pct || [0], "rgb(34,197,94)", "%", 0);
+      }
+      drawAllCharts();
+      window.addEventListener("resize", function () { drawAllCharts(window.__arcHistory || {}); });
+
+      // ── Enhanced Chaos Simulation Engine ──
+      var ARC_API_BASE = (window.ARC_API_BASE || localStorage.getItem("arc_api_base") || "http://127.0.0.1:8090").replace(/\/$/, "");
+      var lastRecovery = document.getElementById("last-recovery-time");
+      var failureIssue = document.getElementById("failure-issue");
+      var failureRca = document.getElementById("failure-rca");
+      var incidentLog = document.getElementById("incident-log");
+      var incidentBadge = document.getElementById("incident-badge");
+      var chaosStatusLabel = document.getElementById("chaos-status-label");
+      var k8sActionLog = document.getElementById("k8s-action-log");
+      var pipelineSteps = document.querySelectorAll(".pipeline-step");
+      var lastStatusPayload = null;
+      var lastLiveMetrics = null;
+      var lastIncidentPayload = null;
+      var lastComponentsPayload = null;
+      var lastChaosHistory = [];
+      var chaosTimers = [];
+      var simRunning = false;
+      var activeChaosRun = null;
+      var CHAOS_POLL_MS = 1200;
+      var RECOVERY_POLL_MS = 1800;
+      var PIPELINE_STAGGER_MS = 85;
+
+      function clearSim() { chaosTimers.forEach(clearTimeout); chaosTimers = []; }
+
+      function addLog(msg, type) {
+        if (!incidentLog) return;
+        var now = new Date();
+        var ts = now.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        var d = document.createElement("div");
+        d.className = "log-entry" + (type ? " log-" + type : "");
+        d.innerHTML = '<span class="log-time">' + ts + '</span><span class="log-msg">' + msg + '</span>';
+        incidentLog.appendChild(d);
+        incidentLog.scrollTop = incidentLog.scrollHeight;
+      }
+
+      function pipelineClockLabel() {
+        return new Date().toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      }
+
+      function setPipelineStep(idx, state) {
+        var step = pipelineSteps[idx];
+        if (!step) return;
+        step.classList.remove("step-done", "step-active", "step-error");
+        if (state === "done") step.classList.add("step-done");
+        else if (state === "error") step.classList.add("step-error");
+        else if (state === "active") step.classList.add("step-active");
+        var t = document.getElementById("step-time-" + idx);
+        if (t && state !== "pending") {
+          t.textContent = pipelineClockLabel();
+        }
+      }
+
+      function resetPipelineSteps() {
+        pipelineSteps.forEach(function (step) {
+          step.classList.remove("step-done", "step-active", "step-error");
+        });
+      }
+
+      function setIncidentBadgeState(stateClass, text) {
+        if (!incidentBadge) return;
+        incidentBadge.className = "incident-status " + stateClass;
+        incidentBadge.textContent = text;
+      }
+
+      function markPipelineStates(states, run) {
+        resetPipelineSteps();
+        states.forEach(function (state, idx) {
+          if (state === "pending") return;
+          if (run) {
+            run.stepTimes = run.stepTimes || {};
+            if (!run.stepTimes[idx]) run.stepTimes[idx] = pipelineClockLabel();
+            var timeEl = document.getElementById("step-time-" + idx);
+            if (timeEl) timeEl.textContent = run.stepTimes[idx];
+          }
+          setPipelineStep(idx, state);
+        });
+      }
+
+      function markPipelineStatesStaggered(states, run, staggerMs) {
+        staggerMs = staggerMs || PIPELINE_STAGGER_MS;
+        resetPipelineSteps();
+        states.forEach(function (state, idx) {
+          if (state === "pending") return;
+          chaosTimers.push(setTimeout(function () {
+            if (run) {
+              run.stepTimes = run.stepTimes || {};
+              if (!run.stepTimes[idx]) run.stepTimes[idx] = pipelineClockLabel();
+              var timeEl = document.getElementById("step-time-" + idx);
+              if (timeEl) timeEl.textContent = run.stepTimes[idx];
+            }
+            setPipelineStep(idx, state);
+          }, idx * staggerMs));
+        });
+      }
+
+      function addChaosRunLog(run, key, msg, type) {
+        if (!run) {
+          addLog(msg, type);
+          return;
+        }
+        run.logged = run.logged || {};
+        if (run.logged[key]) return;
+        run.logged[key] = true;
+        addLog(msg, type);
+      }
+
+      function chaosRecoveryGaps(kind, triggerData, metrics) {
+        if (!metrics) return ["waiting for live metrics"];
+        var baseline = (triggerData && triggerData.baseline_metrics) || {};
+        var backendStatus = String(metrics.backend_status || "").toLowerCase();
+        var errorRate = asNumber(metrics.error_rate, 0);
+        var latencyMs = asNumber(metrics.p95_latency_ms, 0);
+        var cpuPct = asNumber(metrics.cpu_pct, 0);
+        var memoryPct = asNumber(metrics.memory_pct, 0);
+        var podCount = asNumber(metrics.pod_count, 0);
+        var baselinePods = Math.max(1, Math.round(asNumber(baseline.pod_count, 1)));
+        var errorLimit = Math.max(0.012, asNumber(baseline.error_rate, 0) + 0.006);
+        var latencyLimit = Math.max(380, asNumber(baseline.p95_latency_ms, 0) + 200);
+        var cpuLimit = kind === "cpu"
+          ? Math.max(72, asNumber(baseline.cpu_pct, 0) + 12)
+          : Math.max(65, asNumber(baseline.cpu_pct, 0) + 20);
+        var memoryLimit = Math.max(85, asNumber(baseline.memory_pct, 0) + 10);
+        var gaps = [];
+
+        if (backendStatus && backendStatus !== "healthy") gaps.push("backend health is " + backendStatus);
+        if (podCount < baselinePods) gaps.push("pod count is " + Math.round(podCount) + "/" + baselinePods);
+        if (errorRate > errorLimit) gaps.push("http error rate still " + fmtPercent(errorRate * 100, 2));
+        if (latencyMs > latencyLimit) gaps.push("p95 latency still " + fmtMs(latencyMs));
+        if ((kind === "cpu" || cpuPct >= 85) && cpuPct > cpuLimit) gaps.push("cpu still " + fmtPercent(cpuPct, 0));
+        if (memoryPct > memoryLimit) gaps.push("memory still " + fmtPercent(memoryPct, 0));
+        return gaps;
+      }
+
+      function isRecoveredState(kind, triggerData, metrics) {
+        return chaosRecoveryGaps(kind, triggerData, metrics).length === 0;
+      }
+
+      function setPodState(podIdx, status, cpu, mem, podCount) {
+        var card = document.getElementById("pod-" + podIdx);
+        var badge = document.getElementById("pod-" + podIdx + "-status");
+        if (!card || !badge) return;
+        card.className = "pod-card";
+        badge.className = "pod-status-badge";
+        if (status === "Running") { card.classList.add("pod-healthy"); badge.classList.add("pod-running"); }
+        else if (status === "CrashLoop") { card.classList.add("pod-impacted"); badge.classList.add("pod-crashing"); }
+        else if (status === "Terminated") { card.classList.add("pod-impacted"); badge.classList.add("pod-terminated"); }
+        else if (status === "Restarting") { card.classList.add("pod-healing"); badge.classList.add("pod-restarting"); }
+        else if (status === "Pending") { card.classList.add("pod-healing"); badge.classList.add("pod-pending"); }
+        else if (status === "Unavailable") { card.classList.add("pod-impacted"); badge.classList.add("pod-terminated"); }
+        badge.textContent = status;
+        if (cpu) document.getElementById("pod-" + podIdx + "-cpu").textContent = cpu;
+        if (mem) document.getElementById("pod-" + podIdx + "-mem").textContent = mem;
+        if (podCount !== undefined) document.getElementById("pod-" + podIdx + "-pods").textContent = podCount;
+      }
+
+      function setImpact(err, lat, cpu, mem, state) {
+        var errV = document.getElementById("impact-err-val"); var latV = document.getElementById("impact-lat-val");
+        var cpuV = document.getElementById("impact-cpu-val"); var memV = document.getElementById("impact-mem-val");
+        var errI = document.getElementById("impact-err"); var latI = document.getElementById("impact-lat");
+        var cpuI = document.getElementById("impact-cpu"); var memI = document.getElementById("impact-mem");
+        if (errV) { errV.textContent = err; errV.className = "impact-metric " + (state === "bad" ? "text-red" : state === "warn" ? "text-yellow" : "text-green"); }
+        if (latV) { latV.textContent = lat; latV.className = "impact-metric " + (state === "bad" ? "text-red" : state === "warn" ? "text-yellow" : "text-green"); }
+        if (cpuV) { cpuV.textContent = cpu; cpuV.className = "impact-metric " + (state === "bad" ? "text-red" : state === "warn" ? "text-yellow" : "text-green"); }
+        if (memV) { memV.textContent = mem; memV.className = "impact-metric " + (state === "bad" ? "text-red" : state === "warn" ? "text-yellow" : "text-green"); }
+        [errI, latI, cpuI, memI].forEach(function (el) {
+          if (!el) return; el.classList.remove("impacted", "healing", "recovered");
+          if (state === "bad") el.classList.add("impacted");
+          else if (state === "warn") el.classList.add("healing");
+          else if (state === "ok") el.classList.add("recovered");
+        });
+      }
+
+      function addK8sAction(time, action, target, result) {
+        if (!k8sActionLog) return;
+        if (k8sActionLog.querySelector("td").textContent === "—") k8sActionLog.innerHTML = "";
+        var tr = document.createElement("tr");
+        tr.innerHTML = '<td class="text-cyan">' + time + '</td><td>' + action + '</td><td>' + target + '</td><td class="' + (result === "Done" ? "text-green" : "text-yellow") + '">' + result + '</td>';
+        k8sActionLog.appendChild(tr);
+      }
+
+      function traceToTimeline(trace) {
+        if (!trace) return baseTimeline;
+        var mlReasons = (trace.ml && trace.ml.reasons) ? trace.ml.reasons : [];
+        var selected = (trace.optimizer && trace.optimizer.best_action) ? trace.optimizer.best_action : "observe";
+        return [
+          { time: "T+0", label: "State captured for decision pipeline", type: "normal" },
+          { time: "T+2", label: "ML evaluated metrics: " + (mlReasons[0] || "anomaly heuristics"), type: "warning" },
+          { time: "T+4", label: "Failure classified: " + ((trace.failure && trace.failure.failure_type) || "unknown"), type: "critical" },
+          { time: "T+6", label: "Optimizer selected action: " + selected, type: "action" },
+          { time: "T+10", label: "Execution completed (or simulated)", type: "recovered" }
+        ];
+      }
+
+      function updateActionTable(actions, bestAction) {
+        var tbody = document.getElementById("action-table-body");
+        if (!tbody) return;
+        var list = Array.isArray(actions) ? actions : [];
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td>Awaiting live optimizer</td><td class="score-chip">--</td><td><span class="tag tag-rejected">Idle</span></td></tr>';
+          return;
+        }
+        var rows = list.map(function (a, idx) {
+          var actionName = typeof a === "string" ? a : (a.action || a.action_type || "observe");
+          var isSelected = actionName === bestAction;
+          var score = typeof a === "object" && a.score !== undefined ? asNumber(a.score, 0) : ((idx + 1) * 3.1);
+          return '<tr><td>' + escapeHtml(prettyActionName(actionName)) + '</td><td class="score-chip">' + score.toFixed(3) + '</td><td><span class="tag ' +
+            (isSelected ? 'tag-selected">Selected' : 'tag-rejected">Rejected') + '</span></td></tr>';
+        }).join("");
+        tbody.innerHTML = rows;
+      }
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      function asNumber(value, fallback) {
+        var num = Number(value);
+        return isNaN(num) ? (fallback || 0) : num;
+      }
+
+      function fmtFixed(value, decimals) {
+        return asNumber(value, 0).toFixed(decimals);
+      }
+
+      function fmtPercent(value, decimals) {
+        return fmtFixed(value, decimals) + "%";
+      }
+
+      function fmtMs(value) {
+        return Math.round(asNumber(value, 0)) + "ms";
+      }
+
+      function formatDurationMs(value) {
+        var ms = asNumber(value, 0);
+        if (ms <= 0) return "0ms";
+        if (ms >= 60000) return (ms / 60000).toFixed(1) + "m";
+        if (ms >= 1000) return (ms / 1000).toFixed(ms >= 10000 ? 0 : 1) + "s";
+        return Math.round(ms) + "ms";
+      }
+
+      function escapeHtml(value) {
+        return String(value === undefined || value === null ? "" : value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function prettyActionName(name) {
+        var map = {
+          observe: "Observe",
+          do_nothing: "Do Nothing",
+          restart_service: "Restart Backend Service",
+          partial_restart: "Partial Restart",
+          restart_dependency: "Restart Dependency",
+          rollback_deployment: "Rollback Deployment",
+          reroute_traffic: "Reroute Traffic",
+          scale_up: "Scale Backend x2",
+          throttle: "Throttle Requests",
+          rolling_restart: "Rolling Restart"
+        };
+        return map[name] || String(name || "observe").replace(/_/g, " ");
+      }
+
+      function prettyFailureName(name) {
+        var map = {
+          none: "No active failure",
+          resource_issue: "Resource Failures",
+          dependency_failure: "Dependency Failures",
+          application_failure: "Application Failures",
+          network_issue: "Network Failures",
+          cascading_failure: "Cascading Failures",
+          partial_degradation: "Partial Degradation",
+          deployment_failure: "Deployment Failures",
+          state_cache_failure: "State/Cache Failures",
+          traffic_failure: "Traffic Failures",
+          unknown: "Unknown Failure"
+        };
+        return map[name] || String(name || "unknown").replace(/_/g, " ");
+      }
+
+      function costLabel(value) {
+        var cost = asNumber(value, 0);
+        if (cost <= 1.5) return "$";
+        if (cost <= 4.0) return "$$";
+        if (cost <= 7.0) return "$$$";
+        return "$$$$";
+      }
+
+      function riskLabel(value) {
+        var risk = asNumber(value, 0);
+        if (risk >= 0.75) return "high";
+        if (risk >= 0.35) return "medium";
+        return "low";
+      }
+
+      function slaLabel(value) {
+        var raw = String(value || "LOW").toUpperCase();
+        return raw === "HIGH" ? "At risk" : "Held";
+      }
+
+      function setWeight(fillEl, valueEl, value, decimals) {
+        if (fillEl) fillEl.style.width = clamp(asNumber(value, 0) * 100, 0, 100) + "%";
+        if (valueEl) valueEl.textContent = fmtPercent(asNumber(value, 0) * 100, decimals === undefined ? 0 : decimals);
+      }
+
+      function setBarWidth(id, percent) {
+        var el = document.getElementById(id);
+        if (el) el.style.width = clamp(asNumber(percent, 0), 0, 100) + "%";
+      }
+
+      function scoreToBarPercent(value) {
+        var num = Math.abs(asNumber(value, 0));
+        return clamp(num * 100, 6, 100);
+      }
+
+      function setLearningBar(fillEl, valueEl, magnitude, label, signed) {
+        if (fillEl) fillEl.style.width = clamp(asNumber(magnitude, 0) * 100, 0, 100) + "%";
+        if (valueEl) {
+          var prefix = signed && asNumber(label, 0) > 0 ? "+" : "";
+          valueEl.textContent = typeof label === "number"
+            ? (prefix + fmtFixed(label, 2))
+            : String(label);
+        }
+      }
+
+      function setText(id, text) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = text;
+      }
+
+      function setFailureTaxonomy(failureType) {
+        taxonomyEls.forEach(function (item) {
+          item.classList.toggle("tax-active", item.getAttribute("data-taxonomy") === failureType);
+        });
+      }
+
+      function setNodeState(nodeEl, statusEl, state, label) {
+        if (!nodeEl || !statusEl) return;
+        nodeEl.classList.remove("dep-node-healthy", "dep-node-critical");
+        if (state === "healthy") {
+          nodeEl.classList.add("dep-node-healthy");
+          statusEl.className = "dep-node-status text-green";
+        } else if (state === "warning") {
+          nodeEl.classList.add("dep-node-critical");
+          statusEl.className = "dep-node-status text-yellow";
+        } else {
+          nodeEl.classList.add("dep-node-critical");
+          statusEl.className = "dep-node-status text-red";
+        }
+        statusEl.textContent = label;
+      }
+
+      function deriveUiStatus(metrics, result) {
+        var dbStatus = String((metrics && metrics.database_status) || "unknown").toLowerCase();
+        var dbHealthy = dbStatus === "ok" || dbStatus === "up" || dbStatus === "connected";
+        if (result && result.anomaly) {
+          return (result.severity === "critical" || result.severity === "emergency") ? "critical" : "degraded";
+        }
+        if (!metrics) return "healthy";
+        if (asNumber(metrics.error_rate, 0) >= 0.05 || asNumber(metrics.p95_latency_ms, 0) >= 2000 || String(metrics.backend_status || "").toLowerCase() === "unhealthy") {
+          return "critical";
+        }
+        if (
+          asNumber(metrics.error_rate, 0) >= 0.01 ||
+          asNumber(metrics.p95_latency_ms, 0) >= 400 ||
+          asNumber(metrics.cpu_pct, 0) >= 80 ||
+          asNumber(metrics.memory_pct, 0) >= 85 ||
+          !dbHealthy
+        ) {
+          return "degraded";
+        }
+        return "healthy";
+      }
+
+      function computeReliability(status) {
+        var memory = (status && status.learning_memory) || {};
+        var effectiveness = memory.action_effectiveness || {};
+        var totals = Object.keys(effectiveness).reduce(function (acc, key) {
+          var item = effectiveness[key] || {};
+          acc.success += asNumber(item.success, 0);
+          acc.total += asNumber(item.total, 0);
+          return acc;
+        }, { success: 0, total: 0 });
+        if (!totals.total) return "n/a";
+        return fmtPercent((totals.success / totals.total) * 100, 0);
+      }
+
+      function updateModelWeights(status) {
+        var weights = (status && status.model && status.model.ensemble_weights) || {};
+        if (weights.isolation_forest !== undefined) {
+          if (mlIsoWeightFill) mlIsoWeightFill.style.width = clamp(asNumber(weights.isolation_forest, 0) * 100, 0, 100) + "%";
+          if (mlIsoWeightVal) mlIsoWeightVal.textContent = "w1=" + fmtFixed(weights.isolation_forest, 2);
+        }
+        if (weights.lstm !== undefined) {
+          if (mlLstmWeightFill) mlLstmWeightFill.style.width = clamp(asNumber(weights.lstm, 0) * 100, 0, 100) + "%";
+          if (mlLstmWeightVal) mlLstmWeightVal.textContent = "w2=" + fmtFixed(weights.lstm, 2);
+        }
+        if (weights.zscore !== undefined) {
+          if (mlZWeightFill) mlZWeightFill.style.width = clamp(asNumber(weights.zscore, 0) * 100, 0, 100) + "%";
+          if (mlZWeightVal) mlZWeightVal.textContent = "w3=" + fmtFixed(weights.zscore, 2);
+        }
+      }
+
+      function updateOptimizerWeights(status, result) {
+        var weights = (result && result.trace && result.trace.optimizer && result.trace.optimizer.weights) ||
+          (status && status.learning_feedback && status.learning_feedback.optimizer_weights) ||
+          { time: 0.4, cost: 0.2, risk: 0.25, sla: 0.15 };
+        setWeight(optWeightTimeFill, optWeightTimeVal, weights.time, 0);
+        setWeight(optWeightCostFill, optWeightCostVal, weights.cost, 0);
+        setWeight(optWeightRiskFill, optWeightRiskVal, weights.risk, 0);
+        setWeight(optWeightSlaFill, optWeightSlaVal, weights.sla, 0);
+      }
+
+      function renderSimulationGrid(result) {
+        if (!simulationGridEl) return;
+        var simulations = (result && result.trace && result.trace.simulation) || [];
+        if (!simulations.length) {
+          simulationGridEl.innerHTML = '<div class="sim-card"><div class="learning-label">Idle</div><div class="sim-title">Waiting for live simulation</div><div class="sim-meta"><span>Recovery: <span class="text-green">--</span></span><span>Cost: <span class="text-green">--</span></span></div><div class="sim-meta"><span>Risk: <span class="text-green">--</span></span><span class="sim-pill">No incident</span></div></div>';
+          return;
+        }
+        simulationGridEl.innerHTML = simulations.map(function (item) {
+          var actionName = item && item.action ? item.action.action_type : "observe";
+          var selected = actionName === result.best_action;
+          return '<div class="sim-card ' + (selected ? 'sim-selected' : '') + '">' +
+            '<div class="learning-label">' + (selected ? 'Selected' : 'Candidate') + '</div>' +
+            '<div class="sim-title">' + escapeHtml(prettyActionName(actionName)) + '</div>' +
+            '<div class="sim-meta"><span>Recovery: <span class="' + (selected ? 'text-green' : 'text-yellow') + '">' + escapeHtml(formatDurationMs(asNumber(item.predicted_recovery_time, 0) * 1000)) + '</span></span><span>Cost: <span class="' + (asNumber(item.predicted_cost, 0) >= 5 ? 'text-orange' : 'text-green') + '">' + escapeHtml(costLabel(item.predicted_cost)) + '</span></span></div>' +
+            '<div class="sim-meta"><span>Risk: <span class="' + (asNumber(item.predicted_risk, 0) >= 0.75 ? 'text-red' : (asNumber(item.predicted_risk, 0) >= 0.35 ? 'text-yellow' : 'text-green')) + '">' + escapeHtml(riskLabel(item.predicted_risk)) + '</span></span><span class="sim-pill">' + escapeHtml(item.sla_impact === "HIGH" ? "SLA risk" : "Safe") + '</span></div>' +
+            '</div>';
+        }).join("");
+      }
+
+      function updateFailureInsight(result) {
+        var trace = (result && result.trace) || {};
+        var failure = trace.failure || {};
+        var affected = Array.isArray(failure.affected_services) ? failure.affected_services : [];
+        renderTimeline(traceToTimeline(trace));
+        setFailureTaxonomy(result && result.anomaly ? (result.failure_type || failure.failure_type || "unknown") : "");
+        if (failureIssue) {
+          failureIssue.textContent = result && result.anomaly
+            ? (failure.explanation || prettyFailureName(result.failure_type))
+            : "Failure type: none";
+        }
+        if (failureRca) {
+          failureRca.textContent = result && result.anomaly
+            ? ("Root cause service: " + (result.root_cause || failure.root_cause_service || "unknown"))
+            : "Root cause service: none";
+        }
+        if (failureServicesHitEl) failureServicesHitEl.textContent = String(result && result.anomaly ? Math.max(affected.length, 1) : 0);
+        if (failureDetectTimeEl) failureDetectTimeEl.textContent = formatDurationMs(result && result.timing ? result.timing.time_to_detect_ms : 0);
+        if (failureRecoveryTimeEl) failureRecoveryTimeEl.textContent = formatDurationMs(result && result.timing ? result.timing.time_to_recover_ms : 0);
+        if (failureSlaHeldEl) {
+          var selectedSimulation = ((trace.simulation || []).find(function (item) {
+            return item && item.action && item.action.action_type === (result && result.best_action);
+          })) || (trace.simulation || [])[0] || {};
+          failureSlaHeldEl.textContent = slaLabel(selectedSimulation.sla_impact);
+          failureSlaHeldEl.className = "stat-val " + (String(selectedSimulation.sla_impact || "LOW").toUpperCase() === "HIGH" ? "text-yellow" : "text-green");
+        }
+      }
+
+      function updateLearningView(status, incidentsPayload, result) {
+        var payload = incidentsPayload || lastIncidentPayload || {};
+        var recentActions = Array.isArray(payload.recent_actions) ? payload.recent_actions : [];
+        var learning = (result && result.trace && result.trace.learning) ||
+          (status && status.learning_feedback) || {};
+        var adaptation = learning.adaptation || {};
+        var previous = recentActions[1];
+        var current = recentActions[0];
+        var activePendingRecovery = activeChaosRun && simRunning && !activeChaosRun.recoveryVerified && !!activeChaosRun.prediction;
+        if (!current && result) {
+          current = {
+            action_taken: result.best_action || "observe",
+            success: result.execution && result.execution.status === "executed",
+            recovery_time: result.timing ? result.timing.time_to_recover_ms : 0,
+            failure_type: result.failure_type || "none"
+          };
+        }
+        if (activePendingRecovery) {
+          current = {
+            action_taken: (activeChaosRun.prediction && activeChaosRun.prediction.best_action) || "observe",
+            success: false,
+            pending_recovery: true,
+            recovery_time: Date.now() - activeChaosRun.startedAt,
+            failure_type: (activeChaosRun.prediction && activeChaosRun.prediction.failure_type) || "unknown"
+          };
+        }
+        if (learningPrevOutcomeEl) {
+          if (previous) {
+            learningPrevOutcomeEl.innerHTML = 'Action: <span class="text-yellow">' + escapeHtml(prettyActionName(previous.action_taken || "observe")) + '</span><br>Outcome: ' + escapeHtml((previous.success ? "recovered in " : "failed after ") + formatDurationMs(previous.recovery_time || 0) + " for " + prettyFailureName(previous.failure_type || "unknown"));
+          } else {
+            learningPrevOutcomeEl.innerHTML = 'Action: <span class="text-yellow">No prior action</span><br>Outcome: waiting for historical incidents.';
+          }
+        }
+        if (learningPrevBadgeEl) {
+          var prevGood = previous && previous.success;
+          learningPrevBadgeEl.className = prevGood ? "label-badge-good" : "label-badge-bad";
+          learningPrevBadgeEl.innerHTML = '<span>' + (prevGood ? 'OK' : 'No') + '</span><span>' + escapeHtml(previous ? (prevGood ? "Previous strategy succeeded" : "Previous strategy underperformed") : "Need at least 2 incidents for comparison") + '</span>';
+        }
+        if (learningCurrentOutcomeEl) {
+          if (current) {
+            if (current.pending_recovery) {
+              learningCurrentOutcomeEl.innerHTML = 'Action: <span class="text-green">' + escapeHtml(prettyActionName(current.action_taken || "observe")) + '</span><br>Outcome: ' + escapeHtml("awaiting verified recovery after " + formatDurationMs(current.recovery_time || 0) + " for " + prettyFailureName(current.failure_type || "unknown"));
+            } else {
+              learningCurrentOutcomeEl.innerHTML = 'Action: <span class="text-green">' + escapeHtml(prettyActionName(current.action_taken || "observe")) + '</span><br>Outcome: ' + escapeHtml((current.success ? "recovered in " : "still degrading after ") + formatDurationMs(current.recovery_time || 0) + " for " + prettyFailureName(current.failure_type || "unknown"));
+            }
+          } else {
+            learningCurrentOutcomeEl.innerHTML = 'Action: <span class="text-green">Observe</span><br>Outcome: waiting for a live incident.';
+          }
+        }
+        if (learningCurrentBadgeEl) {
+          var currentGood = current ? (!!current.success && !current.pending_recovery) : false;
+          learningCurrentBadgeEl.className = currentGood ? "label-badge-good" : "label-badge-bad";
+          learningCurrentBadgeEl.innerHTML = '<span>' + (currentGood ? 'OK' : '!') + '</span><span>' + escapeHtml(current ? (current.pending_recovery ? "Recovery still being verified from live metrics" : (currentGood ? "Policy updated from real feedback" : "Latest outcome still needs tuning")) : "No live incident recorded yet") + '</span>';
+        }
+        if (adaptation) {
+          var rewardSignal = asNumber(adaptation.reward_signal, 0);
+          var penaltySignal = asNumber(adaptation.penalty_signal, 0);
+          var simRefinement = asNumber(adaptation.sim_refinement, 0);
+          var weightDelta = adaptation.weight_delta || {};
+          var weightMagnitude = 0;
+          Object.keys(weightDelta).forEach(function (key) {
+            weightMagnitude += Math.abs(asNumber(weightDelta[key], 0));
+          });
+
+          setLearningBar(learningPenaltyFillEl, learningPenaltyValEl, penaltySignal, -penaltySignal, true);
+          setLearningBar(learningRewardFillEl, learningRewardValEl, rewardSignal, rewardSignal, true);
+          setLearningBar(
+            learningWeightsFillEl,
+            learningWeightsValEl,
+            clamp(weightMagnitude, 0, 1),
+            weightMagnitude > 0.001 ? "updated" : "stable"
+          );
+          setLearningBar(
+            learningSimFillEl,
+            learningSimValEl,
+            clamp(simRefinement, 0, 1),
+            simRefinement > 0.001 ? "refined" : "steady"
+          );
+        }
+        if (status && reliabilityEl) reliabilityEl.textContent = computeReliability(status);
+      }
+
+      function updateLiveMetrics(metrics, result) {
+        if (!metrics) return;
+        var errorPct = asNumber(metrics.error_rate, 0) * 100;
+        var p95LatencyMs = asNumber(metrics.p95_latency_ms, 0);
+        var avgLatencyMs = asNumber(metrics.avg_latency_ms, 0);
+        var requestRate = asNumber(metrics.request_rate, 0);
+        var podCount = asNumber(metrics.pod_count, 0);
+        var cpuPct = asNumber(metrics.cpu_pct, 0);
+        var memoryMb = asNumber(metrics.memory_mb, 0);
+        var memoryPct = asNumber(metrics.memory_pct, 0);
+
+        setText("metric-error", fmtPercent(errorPct, 2));
+        setText("metric-latency", Math.round(p95LatencyMs));
+        setText("metric-cpu", fmtPercent(cpuPct, 0));
+        setText("metric-mem", fmtPercent(memoryPct, 0));
+
+        setText("fv-err", fmtPercent(errorPct, 2));
+        setText("fv-lat", fmtMs(p95LatencyMs));
+        setText("fv-req", fmtFixed(requestRate, 2) + " r/s");
+        setText("fv-pods", String(Math.round(podCount)));
+        setText("fv-cpu", fmtPercent(cpuPct, 0));
+        setText("fv-mem", Math.round(memoryMb) + "MB");
+        setText("fv-avg", fmtMs(avgLatencyMs));
+
+        setBarWidth("fv-err-bar", errorPct);
+        setBarWidth("fv-lat-bar", clamp((p95LatencyMs / 2000) * 100, 0, 100));
+        setBarWidth("fv-req-bar", clamp((requestRate / 15) * 100, 0, 100));
+        setBarWidth("fv-pods-bar", clamp((podCount / 6) * 100, 0, 100));
+        setBarWidth("fv-cpu-bar", cpuPct);
+        setBarWidth("fv-mem-bar", memoryPct);
+        setBarWidth("fv-avg-bar", clamp((avgLatencyMs / 1000) * 100, 0, 100));
+
+        setImpact(fmtPercent(errorPct, 2), fmtMs(p95LatencyMs), fmtPercent(cpuPct, 0), fmtPercent(memoryPct, 0), deriveUiStatus(metrics, result) === "healthy" ? "ok" : (deriveUiStatus(metrics, result) === "critical" ? "bad" : "warn"));
+      }
+
+      function updateComponentCards(payload) {
+        var components = payload && Array.isArray(payload.components) ? payload.components : [];
+        components.slice(0, 6).forEach(function (component, idx) {
+          var card = document.getElementById("pod-" + idx);
+          if (!card) return;
+          var nameEl = card.querySelector(".pod-name");
+          if (nameEl) nameEl.textContent = component.name || component.app || ("Component " + (idx + 1));
+          var status = String(component.status || "Unavailable");
+          var normalizedStatus = status === "Running" ? "Running" : "Unavailable";
+          setPodState(
+            idx,
+            normalizedStatus,
+            fmtPercent(asNumber(component.cpu_pct, 0), 0),
+            Math.round(asNumber(component.memory_mb, 0)) + "MB",
+            Math.round(asNumber(component.pods, 0))
+          );
+        });
+      }
+
+      function updateDependencyGraph(metrics, result, status) {
+        var uiStatus = deriveUiStatus(metrics, result);
+        var dbStatus = String((metrics && metrics.database_status) || "unknown").toLowerCase();
+        var dbHealthy = dbStatus === "ok" || dbStatus === "up" || dbStatus === "connected";
+        setNodeState(nodeApiEl, nodeApiStatusEl, "healthy", "receiving");
+        setNodeState(
+          nodeBackendEl,
+          nodeBackendStatusEl,
+          uiStatus === "critical" ? "critical" : (uiStatus === "degraded" ? "warning" : "healthy"),
+          uiStatus === "healthy" ? "pods ready" : (uiStatus === "critical" ? "mesh degraded" : "traffic shifting")
+        );
+        setNodeState(nodeDbEl, nodeDbStatusEl, dbHealthy ? "healthy" : "warning", dbHealthy ? "state synced" : dbStatus);
+        setNodeState(
+          nodeCacheEl,
+          nodeCacheStatusEl,
+          status && status.ml_ready ? "healthy" : "warning",
+          status && status.ml_ready ? ((status.model && status.model.phase) || "policy active") : "warming"
+        );
+      }
+
+      function updateStatusFromBackend(status) {
+        if (!status) return;
+        var modelReady = !!status.ml_ready;
+        var phase = status.model && status.model.phase ? status.model.phase : "warming_up";
+        if (chaosStatusLabel && !simRunning) {
+          chaosStatusLabel.textContent = modelReady ? ("Backend Connected · " + phase) : "Backend Connected · warming_up";
+        }
+        if (execMode) execMode.textContent = status.dry_run ? "Dry Run" : "Live";
+        if (reliabilityEl) reliabilityEl.textContent = computeReliability(status);
+        updateModelWeights(status);
+        updateModelCards(status, null);
+        updateOptimizerWeights(status);
+        updateLearningView(status, lastIncidentPayload, null);
+      }
+
+      function updatePredictionView(result, status) {
+        if (!result) return;
+        var mlTrace = (result.trace && result.trace.ml) || {};
+        var subScores = mlTrace.sub_scores || {};
+        var severity = String(result.severity || "normal").toLowerCase();
+        var severityClass = severity === "normal" ? "text-green" : (severity === "warning" ? "text-yellow" : "text-red");
+        var uiState = result.anomaly ? ((severity === "critical" || severity === "emergency") ? "critical" : "degraded") : "healthy";
+
+        setMLStatus(uiState);
+        updateModelCards(status, result);
+        if (mlSeverityVal) {
+          mlSeverityVal.textContent = severity.toUpperCase();
+          mlSeverityVal.className = "ensemble-score " + severityClass;
+        }
+        if (mlAggScore) {
+          mlAggScore.textContent = fmtFixed(mlTrace.score || result.confidence || 0, 2);
+          mlAggScore.className = severityClass;
+        }
+        setText("ml-iso-val", fmtFixed(subScores.isolation_forest || 0, 2));
+        setText("ml-lstm-val", fmtFixed(subScores.lstm || 0, 2));
+        setText("ml-z-val", fmtFixed(subScores.zscore || 0, 2));
+        setBarWidth("ml-iso-bar", scoreToBarPercent(subScores.isolation_forest));
+        setBarWidth("ml-lstm-bar", scoreToBarPercent(subScores.lstm));
+        setBarWidth("ml-z-bar", scoreToBarPercent(subScores.zscore));
+
+        if (anomalyScoreEl) anomalyScoreEl.textContent = fmtFixed(mlTrace.score || result.confidence || 0, 2);
+        if (failuresEl) {
+          failuresEl.textContent = result.anomaly ? "1" : "0";
+          failuresEl.className = "health-metric-value " + (result.anomaly ? (uiState === "critical" ? "text-red" : "text-yellow") : "text-green");
+        }
+        if (decisionLatencyEl && result.timing && result.timing.time_to_decide_ms !== undefined) {
+          decisionLatencyEl.textContent = Math.round(result.timing.time_to_decide_ms) + "ms";
+        }
+        if (confidenceScoreEl && result.confidence !== undefined) confidenceScoreEl.textContent = fmtFixed(result.confidence, 2);
+        if (confidenceFillEl && result.confidence !== undefined) confidenceFillEl.style.width = clamp(asNumber(result.confidence, 0) * 100, 5, 100) + "%";
+        if (confRingVal && result.confidence !== undefined) confRingVal.textContent = Math.round(asNumber(result.confidence, 0) * 100) + "%";
+        if (confArc && result.confidence !== undefined) confArc.setAttribute("stroke-dashoffset", String(Math.round(88 - clamp(asNumber(result.confidence, 0) * 88, 0, 88))));
+
+        if (failureIssue && result.failure_type) failureIssue.textContent = "Failure type: " + result.failure_type.replace(/_/g, " ");
+        if (failureRca && result.root_cause) failureRca.textContent = "Root cause service: " + result.root_cause;
+        if (timelineLabelEl) timelineLabelEl.textContent = "Backend · " + ((status && status.mode) || "live");
+        updateOptimizerWeights(status, result);
+      }
+
+      function buildPredictPayload(metrics) {
+        var effectivePodCount = asNumber(metrics.pod_count, 0);
+        if (String(metrics.backend_status || "").toLowerCase() !== "healthy" && asNumber(metrics.request_rate, 0) <= 0.1) {
+          effectivePodCount = 0;
+        }
+        return {
+          metrics: [
+            asNumber(metrics.error_rate, 0),
+            asNumber(metrics.p95_latency_ms, 0) / 1000,
+            asNumber(metrics.request_rate, 0),
+            effectivePodCount,
+            asNumber(metrics.cpu_pct, 0) / 100,
+            asNumber(metrics.memory_mb, 0),
+            asNumber(metrics.avg_latency_ms, 0) / 1000
+          ]
+        };
+      }
+
+      function applyBackendResult(result, sourceLabel) {
+        if (!result) return;
+        setStatus(deriveUiStatus(lastLiveMetrics, result));
+        updatePredictionView(result, lastStatusPayload);
+        updateDependencyGraph(lastLiveMetrics, result, lastStatusPayload);
+        updateFailureInsight(result);
+        updateActionTable((result.trace && result.trace.optimizer && result.trace.optimizer.ranked_actions) || result.actions, result.best_action);
+        renderSimulationGrid(result);
+        updateLearningView(lastStatusPayload, lastIncidentPayload, result);
+        if (lastStatusPayload) updateStatusFromBackend(lastStatusPayload);
+        if (timelineLabelEl) timelineLabelEl.textContent = "Backend · " + sourceLabel;
+        if (lastRecovery && result.timing && result.timing.time_to_recover_ms !== undefined) {
+          lastRecovery.textContent = formatDurationMs(result.timing.time_to_recover_ms) + " ago";
+        }
+      }
+
+      function loadIncidentsFromBackend() {
+        return fetch(ARC_API_BASE + "/incidents?limit=8")
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            lastIncidentPayload = data || null;
+            updateLearningView(lastStatusPayload, data, null);
+            if (!incidentLog || !data || !Array.isArray(data.incidents) || simRunning) return data;
+            if (!data.incidents.length) return data;
+            incidentLog.innerHTML = "";
+            data.incidents.forEach(function (inc) {
+              addLog(
+                prettyFailureName(inc.anomaly_type || "unknown") + " -> " + prettyActionName((inc.action_taken || "observe").split("->")[0]) +
+                " (" + (inc.success ? "success" : "failed") + ", " +
+                formatDurationMs((inc.recovery_time_seconds || 0) * 1000) + ")",
+                inc.success ? "success" : "error"
+              );
+            });
+            return data;
+          })
+          .catch(function () {
+            return null;
+          });
+      }
+
+      function loadStatusFromBackend() {
+        return fetch(ARC_API_BASE + "/status")
+          .then(function (r) { return r.json(); })
+          .then(function (status) {
+            lastStatusPayload = status || null;
+            updateStatusFromBackend(status);
+            /*
+              if (chaosStatusLabel) chaosStatusLabel.textContent = modelReady ? "Backend Connected · Ready" : "Backend Connected · Warming Up";
+            } else if (chaosStatusLabel) {
+              chaosStatusLabel.textContent = "Backend Connected";
+            */
+            updateDependencyGraph(lastLiveMetrics, null, status);
+            return status;
+          })
+          .catch(function () {
+            if (chaosStatusLabel) chaosStatusLabel.textContent = "Backend Offline";
+          });
+      }
+
+      function loadLiveMetricsFromBackend() {
+        return fetch(ARC_API_BASE + "/api/live-metrics")
+          .then(function (r) { return r.json(); })
+          .then(function (metrics) {
+            lastLiveMetrics = metrics || null;
+            updateLiveMetrics(metrics);
+            updateDependencyGraph(metrics, null, lastStatusPayload);
+            return metrics;
+          })
+          .catch(function () {
+            return null;
+          });
+      }
+
+      function loadHistoryFromBackend() {
+        return fetch(ARC_API_BASE + "/api/history")
+          .then(function (r) { return r.json(); })
+          .then(function (history) {
+            window.__arcHistory = history || {};
+            drawAllCharts(window.__arcHistory);
+            return history;
+          })
+          .catch(function () {
+            return null;
+          });
+      }
+
+      function loadComponentsFromBackend() {
+        return fetch(ARC_API_BASE + "/api/components")
+          .then(function (r) { return r.json(); })
+          .then(function (payload) {
+            lastComponentsPayload = payload || null;
+            updateComponentCards(payload);
+            return payload;
+          })
+          .catch(function () {
+            return null;
+          });
+      }
+
+      function loadPredictionFromBackend(metrics) {
+        var payloadMetrics = metrics || lastLiveMetrics;
+        var options = {
+          method: "POST",
+          headers: { "Content-Type": "application/json" }
+        };
+        if (payloadMetrics) options.body = JSON.stringify(buildPredictPayload(payloadMetrics));
+        return fetch(ARC_API_BASE + "/predict", options)
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            applyBackendResult(data, payloadMetrics ? "frontend-live-metrics" : "predict-live");
+            return data;
+          })
+          .catch(function () {
+            return null;
+          });
+      }
+
+      function refreshDashboardBindings() {
+        if (simRunning) return Promise.resolve(null);
+        return Promise.all([
+          loadStatusFromBackend(),
+          loadIncidentsFromBackend(),
+          loadHistoryFromBackend(),
+          loadComponentsFromBackend(),
+          loadLiveMetricsFromBackend()
+        ]).then(function (results) {
+          return loadPredictionFromBackend();
+        }).catch(function () {
+          return null;
+        });
+      }
+
+      function loadChaosHistoryFromBackend() {
+        return fetch(ARC_API_BASE + "/api/chaos/history")
+          .then(function (r) { return r.json(); })
+          .then(function (payload) {
+            lastChaosHistory = payload && Array.isArray(payload.events) ? payload.events : [];
+            return payload;
+          })
+          .catch(function () {
+            return null;
+          });
+      }
+
+      function logChaosTriggerResults(triggerData) {
+        var results = triggerData && Array.isArray(triggerData.trigger_results) ? triggerData.trigger_results : [];
+        results.forEach(function (entry) {
+          if (!entry || entry.name === "stop-all") return;
+          var result = entry.result || {};
+          var detail = result.detail ? " · " + result.detail : "";
+          addLog(
+            "Chaos injector " + entry.endpoint + " -> " + (result.status || ("HTTP " + entry.http_status)) + detail,
+            result.status === "success" ? "action" : "error"
+          );
+        });
+        if (triggerData && triggerData.backend_load) {
+          addLog(
+            "Backend probe traffic: ok=" + asNumber(triggerData.backend_load.ok, 0) +
+            " errors=" + asNumber(triggerData.backend_load.errors, 0) +
+            " timeouts=" + asNumber(triggerData.backend_load.timeouts, 0),
+            "warn"
+          );
+        }
+      }
+
+      function populateK8sActions(triggerData, result) {
+        if (!k8sActionLog) return;
+        k8sActionLog.innerHTML = '<tr><td class="text-cyan">—</td><td>—</td><td>—</td><td class="text-green">Awaiting</td></tr>';
+        var results = triggerData && Array.isArray(triggerData.trigger_results) ? triggerData.trigger_results : [];
+        results.forEach(function (entry) {
+          if (!entry || entry.name === "stop-all") return;
+          var resultBlock = entry.result || {};
+          addK8sAction(
+            "inject",
+            entry.name,
+            resultBlock.target || "backend",
+            resultBlock.status === "success" ? "Done" : "Failed"
+          );
+        });
+        var traceExec = (result && result.trace) || {};
+        var simulationCountExec = Array.isArray(traceExec.simulation) ? traceExec.simulation.length : 0;
+        if (result && result.execution && (result.anomaly || simulationCountExec > 0)) {
+          addK8sAction(
+            "execute",
+            prettyActionName(result.execution.executor || result.best_action || "observe"),
+            result.root_cause || "backend",
+            result.execution.status === "executed" ? "Done" : "Warning: " + (result.execution.status || "unknown")
+          );
+        }
+      }
+
+      function resetAllPods() {
+        if (lastComponentsPayload) {
+          updateComponentCards(lastComponentsPayload);
+          return;
+        }
+        [0, 1, 2, 3, 4, 5].forEach(function (idx) {
+          setPodState(idx, "Unavailable", "--", "--", 0);
+        });
+      }
+
+
+      // Live chaos overrides: replace the old timed demo flow with a
+      // recovery-driven lifecycle based on real telemetry and a single
+      // live /predict execution per incident.
+      function deriveChaosEvidenceMetrics(kind, triggerData, metrics) {
+        var effective = Object.assign({}, metrics || {});
+        if (kind !== "kill-pod") return effective;
+
+        var probe = (triggerData && triggerData.backend_load) || {};
+        var failed = asNumber(probe.errors, 0) + asNumber(probe.timeouts, 0);
+        var total = failed + asNumber(probe.ok, 0);
+        if (failed <= 0) return effective;
+
+        var baseline = (triggerData && triggerData.baseline_metrics) || {};
+        effective.error_rate = Math.max(asNumber(effective.error_rate, 0), total > 0 ? (failed / Math.max(total, 1)) : 0.6);
+        effective.p95_latency_ms = Math.max(asNumber(effective.p95_latency_ms, 0), 1800);
+        effective.avg_latency_ms = Math.max(asNumber(effective.avg_latency_ms, 0), 900);
+        effective.request_rate = Math.max(asNumber(effective.request_rate, 0), 0.2);
+        effective.pod_count = 0;
+        effective.raw_pod_count = 0;
+        effective.backend_status = "unhealthy";
+        effective.cpu_pct = asNumber(effective.cpu_pct, asNumber(baseline.cpu_pct, 0));
+        effective.memory_pct = asNumber(effective.memory_pct, asNumber(baseline.memory_pct, 0));
+        effective.memory_mb = asNumber(effective.memory_mb, asNumber(baseline.memory_mb, 0));
+        effective.synthetic_signal = "probe-confirmed-kill-pod";
+        return effective;
+      }
+
+      function hasImmediateChaosEvidence(kind, triggerData, metrics) {
+        if (kind === "kill-pod") {
+          var probe = (triggerData && triggerData.backend_load) || {};
+          if ((asNumber(probe.errors, 0) + asNumber(probe.timeouts, 0)) > 0) return true;
+        }
+        if (kind === "cpu" && metrics && asNumber(metrics.cpu_pct, 0) >= 68) return true;
+        if (kind === "latency" && metrics && triggerData && triggerData.baseline_metrics) {
+          if (asNumber(metrics.p95_latency_ms, 0) >= asNumber(triggerData.baseline_metrics.p95_latency_ms, 0) + 80) return true;
+        }
+        return metrics && triggerData && triggerData.baseline_metrics && (
+          Math.abs(asNumber(metrics.error_rate, 0) - asNumber(triggerData.baseline_metrics.error_rate, 0)) >= 0.008 ||
+          Math.abs(asNumber(metrics.p95_latency_ms, 0) - asNumber(triggerData.baseline_metrics.p95_latency_ms, 0)) >= 80 ||
+          Math.abs(asNumber(metrics.cpu_pct, 0) - asNumber(triggerData.baseline_metrics.cpu_pct, 0)) >= 8 ||
+          Math.abs(asNumber(metrics.pod_count, 0) - asNumber(triggerData.baseline_metrics.pod_count, 0)) >= 1
+        );
+      }
+
+      function renderLivePipelineOutcome(kind, triggerData, result, incidentsPayload, metrics, lifecycle) {
+        lifecycle = lifecycle || {};
+        var run = activeChaosRun || { kind: kind, startedAt: Date.now(), stepTimes: {}, logged: {} };
+        activeChaosRun = run;
+
+        var trace = (result && result.trace) || {};
+        var mlTrace = trace.ml || {};
+        var simulationCount = Array.isArray(trace.simulation) ? trace.simulation.length : 0;
+        var learningStats = (incidentsPayload && incidentsPayload.stats) || {};
+        var executionStatus = (result && result.execution && result.execution.status) || "";
+        var executionStarted = !!(result && result.execution);
+        var recovered = !!lifecycle.recovered;
+        var timedOut = !!lifecycle.timedOut;
+        var awaitingPrediction = !!lifecycle.awaitingPrediction;
+        var metricsShifted = !!lifecycle.metricsShifted;
+        var recoveryGaps = lifecycle.recoveryGaps || [];
+        var confirmedIncident = !!(result && result.anomaly);
+        var hasML = !!(mlTrace.model_used || (mlTrace.score !== undefined && mlTrace.score !== null));
+        var hasPredictionPayload = !!(result && Object.keys(result).length);
+        var optRanked = (trace.optimizer && trace.optimizer.ranked_actions && trace.optimizer.ranked_actions.length) || 0;
+        var states = ["done", "pending", "pending", "pending", "pending", "pending", "pending", "pending"];
+        var classifyReady = !!(result && result.failure_type !== undefined && result.failure_type !== null && result.failure_type !== "");
+        var simulateReady = simulationCount > 0 || optRanked > 0 || !!(result && result.best_action) || metricsShifted;
+        var optimizeReady = !!(result && result.best_action) || executionStarted || metricsShifted;
+        var detectReady = hasML || !!(result && result.trace) || executionStarted || metricsShifted;
+
+        if (timedOut && !detectReady) {
+          states[1] = "error";
+        } else if (detectReady) {
+          states[1] = "done";
+        } else {
+          states[1] = "active";
+        }
+
+        if (states[1] === "done" && (classifyReady || metricsShifted)) {
+          states[2] = "done";
+        } else if (states[1] === "done" && awaitingPrediction) {
+          states[2] = "active";
+        }
+
+        if (simulateReady) {
+          states[3] = "done";
+        } else if ((states[2] === "done" || confirmedIncident) && awaitingPrediction) {
+          states[3] = "active";
+        }
+
+        if (optimizeReady) {
+          states[4] = "done";
+        } else if ((states[3] === "done" || states[3] === "active") && awaitingPrediction) {
+          states[4] = "active";
+        }
+
+        if (executionStarted) {
+          states[5] = executionStatus === "failed" ? "error" : "done";
+          states[6] = recovered ? "done" : (timedOut ? "error" : "active");
+          states[7] = recovered ? "done" : "pending";
+        } else if (confirmedIncident || metricsShifted || hasPredictionPayload) {
+          states[5] = "active";
+        }
+
+        if (recovered) {
+          states[6] = "done";
+          states[7] = "done";
+        }
+
+        if (!run.pipelineStaggered && states[1] === "done") {
+          run.pipelineStaggered = true;
+          markPipelineStatesStaggered(states, run, PIPELINE_STAGGER_MS);
+        } else {
+          markPipelineStates(states, run);
+        }
+
+        if (incidentLog && !run.loggedReset) {
+          incidentLog.innerHTML = '<div class="log-entry"><span class="log-time">live</span><span class="log-msg">Rendering real ARC++ pipeline trace for ' + escapeHtml(kind) + '.</span></div>';
+          run.loggedReset = true;
+        }
+
+        addChaosRunLog(run, "inject", "Inject: real chaos experiment '" + kind + "' sent to chaos-injector.", "action");
+        if (mlTrace.model_used) addChaosRunLog(run, "detect", "Detect: " + mlTrace.model_used + " score=" + fmtFixed(mlTrace.score || 0, 3) + ".", result && result.anomaly ? "warn" : "success");
+        else if (metricsShifted) addChaosRunLog(run, "detect-telemetry", "Detect: live telemetry crossed the decision threshold for " + prettyFailureName(kind === "cpu" ? "resource_issue" : (kind === "latency" ? "network_issue" : (kind === "kill-pod" ? "deployment_failure" : "cascading_failure"))) + ".", "warn");
+        if (result && result.failure_type) addChaosRunLog(run, "classify", "Classify: " + prettyFailureName(result.failure_type || "none") + " rooted near " + (result.root_cause || "none") + ".", result && result.anomaly ? "warn" : "success");
+        else if (metricsShifted) addChaosRunLog(run, "classify-inferred", "Classify: inferred " + prettyFailureName(kind === "cpu" ? "resource_issue" : (kind === "latency" ? "network_issue" : (kind === "kill-pod" ? "deployment_failure" : "cascading_failure"))) + " from the injected scenario and live metrics.", "action");
+        if (simulationCount > 0 || optRanked > 0) addChaosRunLog(run, "simulate", "Simulate: evaluated " + (simulationCount || optRanked) + " candidate recovery actions.", "action");
+        else if (metricsShifted) addChaosRunLog(run, "simulate-await", "Simulate: preparing recovery options from the observed live fault signal.", "action");
+        if (result && result.best_action) addChaosRunLog(run, "optimize", "Optimize: selected " + prettyActionName(result.best_action || "observe") + " at confidence " + fmtFixed(result.confidence || 0, 2) + ".", "action");
+        else if (metricsShifted) addChaosRunLog(run, "optimize-await", "Optimize: ranking the safest recovery action from live telemetry.", "action");
+        if (executionStarted) addChaosRunLog(run, "execute", "Execute: " + prettyActionName((result.execution && result.execution.executor) || result.best_action || "observe") + " -> " + (executionStatus || "unknown") + ".", executionStatus === "failed" ? "error" : "action");
+
+        if (recovered) {
+          run.recoveryVerified = true;
+          addChaosRunLog(run, "heal", "Heal: live metrics returned inside recovery thresholds.", "success");
+          addChaosRunLog(run, "learn", "Learn: recovery verified from live telemetry. Total incidents in memory = " + asNumber(learningStats.total_incidents, 0) + ".", "success");
+          setIncidentBadgeState("incident-recovered", "Recovered");
+        } else if (timedOut) {
+          run.recoveryVerified = false;
+          run.recoveryTimedOut = true;
+          addChaosRunLog(run, "heal-timeout", "Heal: recovery verification timed out. Leaving incident open for review.", "error");
+          setIncidentBadgeState("incident-healing", "Needs Review");
+        } else if (executionStarted) {
+          var note = recoveryGaps.length ? ("Waiting for recovery: " + recoveryGaps[0] + ".") : "Waiting for live recovery confirmation.";
+          if (run.lastRecoveryNote !== note) {
+            run.lastRecoveryNote = note;
+            addLog(note, "warn");
+          }
+          setIncidentBadgeState("incident-healing", "Healing");
+        } else {
+          setIncidentBadgeState("incident-active", "Monitoring");
+        }
+
+        if (chaosStatusLabel) {
+          if (recovered) chaosStatusLabel.textContent = "Recovered - " + prettyFailureName((result && result.failure_type) || kind);
+          else if (timedOut) chaosStatusLabel.textContent = "Recovery review required - " + prettyFailureName((result && result.failure_type) || kind);
+          else if (executionStarted) chaosStatusLabel.textContent = "Healing - " + prettyFailureName((result && result.failure_type) || kind);
+          else if (result && result.anomaly) chaosStatusLabel.textContent = "Incident - " + prettyFailureName(result.failure_type || "unknown");
+          else chaosStatusLabel.textContent = "Monitoring - " + kind;
+        }
+        populateK8sActions(triggerData, result);
+        updateLearningView(lastStatusPayload, incidentsPayload, result);
+      }
+
+      function pollForLiveChaosResult(kind, triggerData, attempt) {
+        return Promise.all([
+          loadStatusFromBackend(),
+          loadChaosHistoryFromBackend(),
+          loadComponentsFromBackend(),
+          loadHistoryFromBackend(),
+          loadLiveMetricsFromBackend()
+        ]).then(function (results) {
+          var metrics = results[4] || lastLiveMetrics;
+          var evidenceMetrics = deriveChaosEvidenceMetrics(kind, triggerData, metrics);
+          var metricsShifted = hasImmediateChaosEvidence(kind, triggerData, evidenceMetrics);
+
+          if (!metricsShifted && attempt < 10) {
+            addChaosRunLog(activeChaosRun, "await-detect", "Waiting for Prometheus and ARC++ to observe the injected fault...", "warn");
+            return new Promise(function (resolve) {
+              chaosTimers.push(setTimeout(function () {
+                resolve(pollForLiveChaosResult(kind, triggerData, attempt + 1));
+              }, CHAOS_POLL_MS));
+            });
+          }
+
+          if (evidenceMetrics && evidenceMetrics.synthetic_signal) {
+            lastLiveMetrics = evidenceMetrics;
+            updateLiveMetrics(evidenceMetrics);
+            updateDependencyGraph(evidenceMetrics, null, lastStatusPayload);
+          }
+
+          if (metricsShifted) {
+            renderLivePipelineOutcome(kind, triggerData, activeChaosRun && activeChaosRun.prediction ? activeChaosRun.prediction : {}, lastIncidentPayload || {}, evidenceMetrics, {
+              metricsShifted: true,
+              awaitingPrediction: true,
+              recoveryGaps: chaosRecoveryGaps(kind, triggerData, evidenceMetrics)
+            });
+          }
+
+          return loadPredictionFromBackend(evidenceMetrics).then(function (prediction) {
+            return loadIncidentsFromBackend().then(function (incidentsPayload) {
+              var trace = (prediction && prediction.trace) || {};
+              var hasSimulation = Array.isArray(trace.simulation) && trace.simulation.length > 0;
+              var rankedActions = (trace.optimizer && trace.optimizer.ranked_actions && trace.optimizer.ranked_actions.length) || 0;
+              var detected = !!(prediction && (prediction.anomaly || hasSimulation));
+
+              if (activeChaosRun) activeChaosRun.prediction = prediction || {};
+              renderLivePipelineOutcome(kind, triggerData, prediction || {}, incidentsPayload || {}, evidenceMetrics, {
+                metricsShifted: metricsShifted,
+                recoveryGaps: chaosRecoveryGaps(kind, triggerData, evidenceMetrics)
+              });
+
+              if (!detected && attempt < 12) {
+                addChaosRunLog(
+                  activeChaosRun,
+                  "await-confirm-" + attempt,
+                  "Metrics shifted and ARC++ completed analysis" + (rankedActions ? " with ranked actions" : "") + ", but the incident is not confirmed yet. Retrying live analysis...",
+                  "warn"
+                );
+                return new Promise(function (resolve) {
+                  chaosTimers.push(setTimeout(function () {
+                    resolve(pollForLiveChaosResult(kind, triggerData, attempt + 1));
+                  }, CHAOS_POLL_MS));
+                });
+              }
+
+              if (!detected) {
+                renderLivePipelineOutcome(kind, triggerData, prediction || {}, incidentsPayload || {}, evidenceMetrics, {
+                  metricsShifted: metricsShifted,
+                  recoveryGaps: chaosRecoveryGaps(kind, triggerData, evidenceMetrics),
+                  timedOut: attempt >= 12
+                });
+                simRunning = false;
+                setIncidentBadgeState("incident-healing", "Not Observed");
+                if (chaosStatusLabel) chaosStatusLabel.textContent = "Fault not confirmed by live pipeline";
+                addLog("The injected fault did not cross the live detection thresholds in time. Review Prometheus and retry.", "error");
+                updateLearningView(lastStatusPayload, incidentsPayload || {}, prediction || {});
+                return prediction;
+              }
+
+              return monitorLiveRecovery(kind, triggerData, prediction || {}, 0);
+            });
+          });
+        });
+      }
+
+      function monitorLiveRecovery(kind, triggerData, result, attempt) {
+        return Promise.all([
+          loadStatusFromBackend(),
+          loadChaosHistoryFromBackend(),
+          loadComponentsFromBackend(),
+          loadHistoryFromBackend(),
+          loadLiveMetricsFromBackend(),
+          loadIncidentsFromBackend()
+        ]).then(function (results) {
+          var metrics = results[4] || lastLiveMetrics;
+          var incidentsPayload = results[5] || lastIncidentPayload || {};
+          var recoveryGaps = chaosRecoveryGaps(kind, triggerData, metrics);
+          var recovered = isRecoveredState(kind, triggerData, metrics);
+          var timedOut = !recovered && attempt >= 20;
+
+          renderLivePipelineOutcome(kind, triggerData, result, incidentsPayload, metrics, {
+            recovered: recovered,
+            timedOut: timedOut,
+            recoveryGaps: recoveryGaps
+          });
+
+          if (recovered || timedOut) {
+            simRunning = false;
+            if (recovered && lastRecovery) lastRecovery.textContent = "0s ago";
+            updateLearningView(lastStatusPayload, incidentsPayload, result);
+            return result;
+          }
+
+          return new Promise(function (resolve) {
+            chaosTimers.push(setTimeout(function () {
+              resolve(monitorLiveRecovery(kind, triggerData, result, attempt + 1));
+            }, RECOVERY_POLL_MS));
+          });
+        }).catch(function () {
+          simRunning = false;
+          setIncidentBadgeState("incident-healing", "Monitoring Failed");
+          return result;
+        });
+      }
+
+      function runBackendSimulation(kind) {
+        if (simRunning) {
+          clearSim();
+          simRunning = false;
+        }
+        resetChaosPage();
+        simRunning = true;
+        activeChaosRun = {
+          kind: kind,
+          startedAt: Date.now(),
+          stepTimes: {},
+          logged: {},
+          prediction: null,
+          recoveryVerified: false,
+          recoveryTimedOut: false,
+          lastRecoveryNote: "",
+          pipelineStaggered: false
+        };
+        setIncidentBadgeState("incident-active", "Active");
+        if (chaosStatusLabel) chaosStatusLabel.textContent = "Injecting - " + kind;
+        addLog("Requesting real chaos injection for " + kind + " via frontend proxy.", "action");
+        setPipelineStep(0, "done");
+        return fetch(ARC_API_BASE + "/api/chaos/trigger", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: kind })
+        }).then(function (r) {
+          if (!r.ok) throw new Error("Chaos trigger failed with HTTP " + r.status);
+          return r.json();
+        }).then(function (data) {
+          if (data.components) updateComponentCards({ components: data.components });
+          if (data.live_metrics) {
+            lastLiveMetrics = data.live_metrics;
+            updateLiveMetrics(data.live_metrics);
+            updateDependencyGraph(data.live_metrics, null, lastStatusPayload);
+          }
+          logChaosTriggerResults(data);
+          return pollForLiveChaosResult(kind, data, 0);
+        }).catch(function (err) {
+          simRunning = false;
+          setIncidentBadgeState("incident-healing", "Injection failed");
+          if (chaosStatusLabel) chaosStatusLabel.textContent = "Real chaos run failed";
+          addLog("Real chaos run failed: " + err.message, "error");
+          throw err;
+        });
+      }
+
+      function resetChaosPage() {
+        activeChaosRun = null;
+        resetAllPods();
+        if (lastLiveMetrics) {
+          updateLiveMetrics(lastLiveMetrics);
+        } else {
+          setImpact("0.00%", "0ms", "0%", "0%", "ok");
+        }
+        resetPipelineSteps();
+        document.querySelectorAll(".pipeline-step-time").forEach(function (el) { el.textContent = ""; });
+        if (incidentLog) incidentLog.innerHTML = '<div class="log-entry"><span class="log-time">ready</span><span class="log-msg">ARC++ decision engine idle. Select a chaos experiment to begin.</span></div>';
+        if (k8sActionLog) k8sActionLog.innerHTML = '<tr><td class="text-cyan">—</td><td>—</td><td>—</td><td class="text-green">Awaiting</td></tr>';
+        setIncidentBadgeState("incident-idle", "Idle");
+        if (chaosStatusLabel) chaosStatusLabel.textContent = "Idle - Ready";
+      }
+
+      document.querySelectorAll(".chaos-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var kind = btn.getAttribute("data-chaos");
+          runBackendSimulation(kind).catch(function () {});
+        });
+      });
+
+      // ── AI Insights Engine (Gemini Integration) ──
+      var aiStatusSummaryEl = document.getElementById("ai-status-summary");
+      var aiStatusTimeEl = document.getElementById("ai-status-time");
+      var aiStatusSourceEl = document.getElementById("ai-status-source");
+      var aiIncidentNarrativeEl = document.getElementById("ai-incident-narrative");
+      var aiIncidentCardEl = document.getElementById("ai-incident-card");
+      var aiLearningInsightEl = document.getElementById("ai-learning-insight");
+      var aiLearningCardEl = document.getElementById("ai-learning-card");
+      var aiNarrationLogEl = document.getElementById("ai-narration-log");
+      var lastAiPrediction = null;
+      var lastAiChaosKind = null;
+
+      function typewriterEffect(element, text, speed) {
+        speed = speed || 18;
+        element.innerHTML = "";
+        var i = 0;
+        var cursor = document.createElement("span");
+        cursor.className = "ai-cursor";
+        element.appendChild(cursor);
+        function type() {
+          if (i < text.length) {
+            var char = text.charAt(i);
+            element.insertBefore(document.createTextNode(char), cursor);
+            i++;
+            setTimeout(type, speed);
+          } else {
+            setTimeout(function () {
+              if (cursor.parentNode) cursor.parentNode.removeChild(cursor);
+            }, 2000);
+          }
+        }
+        type();
+      }
+
+      function addAiNarration(msg, type) {
+        if (!aiNarrationLogEl) return;
+        var now = new Date();
+        var ts = now.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        var d = document.createElement("div");
+        d.className = "log-entry" + (type ? " log-" + type : "");
+        d.innerHTML = '<span class="log-time" style="color:var(--accent-purple);">AI</span><span class="log-msg">' + escapeHtml(msg) + '</span>';
+        aiNarrationLogEl.appendChild(d);
+        aiNarrationLogEl.scrollTop = aiNarrationLogEl.scrollHeight;
+        // Keep last 30 entries
+        while (aiNarrationLogEl.children.length > 30) {
+          aiNarrationLogEl.removeChild(aiNarrationLogEl.firstChild);
+        }
+      }
+
+      function loadAiStatusSummary() {
+        if (aiStatusSummaryEl) {
+          aiStatusSummaryEl.innerHTML = '<span class="ai-loading"><span class="ai-loading-dot"></span><span class="ai-loading-dot"></span><span class="ai-loading-dot"></span></span>&nbsp; Thinking...';
+        }
+        return fetch(ARC_API_BASE + "/api/ai-summary")
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data && data.summary && aiStatusSummaryEl) {
+              typewriterEffect(aiStatusSummaryEl, data.summary, 14);
+            }
+            if (data && data.generated_at && aiStatusTimeEl) {
+              var d = new Date(data.generated_at * 1000);
+              aiStatusTimeEl.textContent = "Updated " + d.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            }
+            if (data && data.source && aiStatusSourceEl) {
+              aiStatusSourceEl.textContent = "via " + data.source;
+              aiStatusSourceEl.style.color = data.source === "gemini" ? "var(--accent-purple)" : "var(--accent-muted)";
+            }
+            addAiNarration("System status summary updated.", "action");
+            return data;
+          })
+          .catch(function (err) {
+            if (aiStatusSummaryEl) {
+              aiStatusSummaryEl.textContent = "Could not reach AI service. The platform is running but AI narration is temporarily offline.";
+            }
+            return null;
+          });
+      }
+
+      function loadAiLearningInsight() {
+        if (aiLearningInsightEl) {
+          aiLearningInsightEl.innerHTML = '<span class="ai-loading"><span class="ai-loading-dot"></span><span class="ai-loading-dot"></span><span class="ai-loading-dot"></span></span>&nbsp; Analyzing learning patterns...';
+        }
+        return fetch(ARC_API_BASE + "/api/ai-learning")
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data && data.insight && aiLearningInsightEl) {
+              typewriterEffect(aiLearningInsightEl, data.insight, 14);
+            }
+            if (aiLearningCardEl && data && data.total_incidents > 0) {
+              aiLearningCardEl.classList.add("ai-active");
+            }
+            return data;
+          })
+          .catch(function () {
+            if (aiLearningInsightEl) {
+              aiLearningInsightEl.textContent = "Learning insight temporarily unavailable.";
+            }
+            return null;
+          });
+      }
+
+      // Called globally when a chaos experiment produces a prediction
+      window.requestAiExplain = function requestAiExplain(prediction, metrics, chaosKind) {
+        prediction = prediction || lastAiPrediction || {};
+        chaosKind = chaosKind || lastAiChaosKind || "unknown";
+        if (aiIncidentNarrativeEl) {
+          aiIncidentNarrativeEl.innerHTML = '<span class="ai-loading"><span class="ai-loading-dot"></span><span class="ai-loading-dot"></span><span class="ai-loading-dot"></span></span>&nbsp; Gemini is analyzing the incident...';
+        }
+        if (aiIncidentCardEl) aiIncidentCardEl.classList.add("ai-active");
+
+        return fetch(ARC_API_BASE + "/api/ai-explain", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            prediction: prediction,
+            metrics: metrics || lastLiveMetrics || {},
+            chaos_kind: chaosKind
+          })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data && data.narrative && aiIncidentNarrativeEl) {
+              typewriterEffect(aiIncidentNarrativeEl, data.narrative, 12);
+            }
+            // Also add to narration feed
+            if (data && data.narrative) {
+              addAiNarration(data.narrative, data.is_anomaly ? "warn" : "success");
+            }
+            // Refresh learning after incident
+            setTimeout(loadAiLearningInsight, 3000);
+            return data;
+          })
+          .catch(function () {
+            if (aiIncidentNarrativeEl) {
+              aiIncidentNarrativeEl.textContent = "AI explanation temporarily unavailable.";
+            }
+            return null;
+          });
+      };
+
+      // Hook into the existing chaos simulation pipeline — when a prediction
+      // is received, automatically trigger AI explanation
+      var _origApplyBackendResult = applyBackendResult;
+      applyBackendResult = function (result, sourceLabel) {
+        _origApplyBackendResult(result, sourceLabel);
+        if (result && result.anomaly !== undefined) {
+          lastAiPrediction = result;
+          lastAiChaosKind = (activeChaosRun && activeChaosRun.kind) || "unknown";
+          // Trigger AI explanation (non-blocking)
+          requestAiExplain(result, lastLiveMetrics, lastAiChaosKind);
+          // Add AI narration to incident log on chaos page too
+          if (result.anomaly) {
+            addLog("AI narrator analyzing incident...", "action");
+          }
+        }
+      };
+
+      // Refresh buttons
+      var aiRefreshStatusBtn = document.getElementById("ai-refresh-status");
+      var aiRefreshLearningBtn = document.getElementById("ai-refresh-learning");
+      if (aiRefreshStatusBtn) {
+        aiRefreshStatusBtn.addEventListener("click", function () {
+          loadAiStatusSummary();
+        });
+      }
+      if (aiRefreshLearningBtn) {
+        aiRefreshLearningBtn.addEventListener("click", function () {
+          loadAiLearningInsight();
+        });
+      }
+
+      // Load AI data on startup and periodically
+      setTimeout(function () {
+        loadAiStatusSummary();
+        loadAiLearningInsight();
+      }, 1500);
+
+      // Refresh AI summaries every 30 seconds
+      setInterval(function () {
+        loadAiStatusSummary();
+      }, 30000);
+
+      setInterval(function () {
+        loadAiLearningInsight();
+      }, 45000);
+
+      // Initial backend sync for connected UI state
+      refreshDashboardBindings();
+      setInterval(function () {
+        refreshDashboardBindings();
+      }, 5000);
+    })();
+  </script>
+</body>
+
+</html>

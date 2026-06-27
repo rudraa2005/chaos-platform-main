@@ -1,0 +1,20 @@
+syntax = "proto3";
+package delivery;
+
+service DeliveryGrpc {
+  rpc AssignDelivery (DeliveryRequest) returns (DeliveryResponse);
+}
+
+message DeliveryRequest {
+  string order_id = 1;
+  string restaurant_id = 2;
+  string delivery_address = 3;
+  string user_id = 4;
+}
+
+message DeliveryResponse {
+  bool success = 1;
+  string delivery_id = 2;
+  int32 estimated_minutes = 3;
+  string error = 4;
+}

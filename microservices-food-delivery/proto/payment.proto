@@ -1,0 +1,19 @@
+syntax = "proto3";
+package payment;
+
+service PaymentGrpc {
+  rpc ProcessPayment (PaymentRequest) returns (PaymentResponse);
+}
+
+message PaymentRequest {
+  string order_id = 1;
+  string user_id = 2;
+  double amount = 3;
+  string payment_method = 4;
+}
+
+message PaymentResponse {
+  bool success = 1;
+  string payment_id = 2;
+  string error = 3;
+}

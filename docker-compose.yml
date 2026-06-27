@@ -1,0 +1,53 @@
+# Docker Compose — run all 3 services locally for development
+# Usage: docker-compose up --build
+
+services:
+  postgres:
+    build: ./services/postgres
+    container_name: microserver-db
+    environment:
+      POSTGRES_DB: microserver
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: CHANGEME_PASSWORD
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appuser -d microserver"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build: ./services/backend
+    container_name: microserver-backend
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: microserver
+      DB_USER: appuser
+      DB_PASS: CHANGEME_PASSWORD
+      PORT: "5001"
+    ports:
+      - "5001:5001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: on-failure
+
+  frontend:
+    build: ./services/frontend
+    container_name: microserver-frontend
+    environment:
+      BACKEND_URL: http://backend:5001
+      LOCAL_ARC_FALLBACK: "true"
+      PORT: "5000"
+    ports:
+      - "5000:5000"
+    depends_on:
+      - backend
+    restart: on-failure
+
+volumes:
+  pgdata:

@@ -1,0 +1,71 @@
+# Dashboard — Control Panel UI
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dashboard
+  namespace: chaos-demo
+  labels:
+    app: dashboard
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dashboard
+  template:
+    metadata:
+      labels:
+        app: dashboard
+    spec:
+      containers:
+        - name: dashboard
+          image: dashboard:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8085
+          env:
+            - name: ORCHESTRATOR_URL
+              value: http://orchestrator-svc:8090
+            - name: CHAOS_URL
+              value: http://chaos-injector-svc:8081
+            - name: BACKEND_URL
+              value: http://backend-svc:5001
+            - name: PROMETHEUS_URL
+              value: http://prometheus-svc:9090
+            - name: PORT
+              value: "8085"
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8085
+            initialDelaySeconds: 5
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8085
+            initialDelaySeconds: 3
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dashboard-svc
+  namespace: chaos-demo
+  labels:
+    app: dashboard
+spec:
+  type: NodePort
+  selector:
+    app: dashboard
+  ports:
+    - port: 8085
+      targetPort: 8085
+      nodePort: 30085
